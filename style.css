@@ -145,7 +145,6 @@ article input,select{padding:12px;border:1px solid var(--line);border-radius:9px
 #choices span,#toneName{color:#68645f;font-size:14px}
 .sample{width:100%;height:clamp(200px,32vh,310px);display:flex;align-items:center;justify-content:center;margin-bottom:8px}
 .sample canvas{height:83%;width:auto;max-width:89%;object-fit:contain;filter:drop-shadow(2px 6px 5px #3d342624);transform:rotate(-5deg)}
-.sample canvas+canvas{transform:rotate(6deg);margin-left:4%}
 #choices button:last-child canvas{transform:rotate(-7deg)}
 #swatches{display:flex;justify-content:center;gap:17px;margin:10px 0 14px}
 #swatches button{width:34px;height:34px;min-height:0;border:1px solid #0001}
@@ -171,7 +170,6 @@ body:not(.complete):is([data-layout="1"],[data-layout="2"]) main{max-width:600px
  #choices span{font-size:12px}
  .sample{height:39vw}
  .sample canvas{max-width:82%}
- #choices button:first-child canvas{max-width:40%}
  #choices button[aria-pressed=true]:after{right:5px;top:5px;width:18px;line-height:18px;font-size:11px}
  #picker h1{font-size:23px}
  .choosing #picker{margin-top:9vh}

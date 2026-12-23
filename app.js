@@ -81,7 +81,6 @@ function showChoices(){
  b.innerHTML='<div class="sample"></div><strong>'+f.name+'</strong><span>'+f.desc+'</span>'
  const sample=b.firstChild
  const color=i===draft?shade:[1,3,0][i]
- if(i===0)sample.append(printFrame(i,color===2?1:2,.19))
  sample.append(printFrame(i,color,.22))
  b.onclick=()=>{draft=i;shade=color;showChoices()}
  choice.append(b)
