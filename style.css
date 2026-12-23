@@ -129,16 +129,8 @@ article input,select{padding:12px;border:1px solid var(--line);border-radius:9px
 .sample{width:100%;height:clamp(175px,28vh,270px);display:flex;align-items:center;justify-content:center}
 .sample canvas{height:83%;width:auto;max-width:89%;object-fit:contain;filter:drop-shadow(2px 6px 5px #3d342624);transform:rotate(-5deg)}
 #choices button:last-child canvas{transform:rotate(-7deg)}
-#swatches{display:flex;justify-content:center;gap:clamp(0px,1vw,6px);margin:13px auto 2px}
-#swatches button{display:flex;flex-direction:column;gap:9px;padding:4px 0;width:44px;font-size:13px;color:#615d58}
-#swatches button:before{content:'';width:26px;height:26px;background:var(--paper);border:1px solid #0002;border-radius:50%}
-#swatches button[aria-pressed=true]{color:var(--ink);font-weight:bold}
-#swatches button[aria-pressed=true]:before{outline:1.5px solid var(--ink);outline-offset:3px}
-#swatches button[aria-label="아이보리"]{order:-3}
-#swatches button[aria-label="그레이"]{order:-2}
-#swatches button[aria-label="블랙"]{order:-1}
-#swatches button:hover{background:none}
-#continue{width:250px;height:54px;margin-top:22px;font:italic 28px Georgia,"Times New Roman",serif;letter-spacing:-1.2px}
+#quickEdit{display:flex;margin:4px auto 0;color:#66645f;font-size:13px;text-decoration:underline;text-underline-offset:4px}
+#continue{width:250px;height:54px;margin-top:6px;font:italic 28px Georgia,"Times New Roman",serif;letter-spacing:-1.2px}
 body:not(.complete) #stage{aspect-ratio:var(--ratio,1.5);object-fit:cover}
 body:not(.complete):is([data-layout="1"],[data-layout="2"]) .screen{width:min(100%,max(310px,calc((100svh - 310px)*.74)));margin:auto}
 body:not(.complete):is([data-layout="1"],[data-layout="2"]) main{max-width:600px}

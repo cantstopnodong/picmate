@@ -35,7 +35,7 @@ const formats=[
 const paperColors=['#fffdfa','#efb3b0','#99c4dc','#c7b9d7','#353537','#a3a3a5']
 const colorNames=['아이보리','로즈','스카이','라벤더','블랙','그레이']
 const defaultTint=0
-let format=0,tint=defaultTint,total=4,draft=0,shade=defaultTint
+let format=0,tint=defaultTint,total=4,draft=0
 const splitOffset=()=>format?155:300
 const takeText=()=>total===6?'여섯 컷 촬영':'네 컷 촬영'
 function rect(f,i){
@@ -85,11 +85,10 @@ function showChoices(){
  b.setAttribute('aria-label',f.name+' '+f.desc)
  b.innerHTML='<div class="sample"></div>'
  const sample=b.firstChild
- sample.append(printFrame(i,shade,.22))
+ sample.append(printFrame(i,defaultTint,.22))
  b.onclick=()=>{draft=i;showChoices()}
  choice.append(b)
  })
- Array.from($('#swatches').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===shade)))
 }
 function selectFrame(index,color){
  if(!Number.isInteger(index)||!formats[index]||!Number.isInteger(color)||!paperColors[color]||running||shots.length)return
@@ -103,17 +102,31 @@ function selectFrame(index,color){
  if(!guest)send('format',[format,tint])
 }
 function picker(){
- draft=format;shade=tint;showChoices()
+ draft=format;showChoices()
  document.body.classList.add('choosing')
  window.scrollTo(0,0)
 }
-paperColors.forEach((color,i)=>{
- const b=document.createElement('button')
- b.style.setProperty('--paper',color);b.setAttribute('aria-label',colorNames[i])
- b.onclick=()=>{shade=i;showChoices()}
- $('#swatches').append(b)
-})
-$('#continue').onclick=()=>selectFrame(draft,shade)
+$('#continue').onclick=()=>selectFrame(draft,defaultTint)
+// Temporary shortcut for testing the editor without camera access.
+const showEditorShortcut=true
+if(showEditorShortcut){
+ const shortcut=document.createElement('button')
+ shortcut.id='quickEdit'
+ shortcut.textContent='사진 편집 바로가기'
+ shortcut.onclick=()=>{
+ selectFrame(draft,defaultTint)
+ resetDate()
+ const sample=makeCanvas(),c=sample.getContext('2d')
+ shots=Array.from({length:total},(_,i)=>{
+ drawStudio(c)
+ c.fillStyle=['#e3927444','#90b6cf55','#dabc8655','#aa8eb955','#76968855','#bd838355'][i]
+ c.fillRect(0,0,sample.width,sample.height)
+ return sample.toDataURL('image/jpeg',.94)
+ })
+ refresh()
+ }
+ $('#continue').after(shortcut)
+}
 $('#changeFrame').onclick=()=>{if(!guest&&confirm('현재 사진을 지우고 프레임을 다시 고를까요?')){action('reset');picker()}}
 
 
