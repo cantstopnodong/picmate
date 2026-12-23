@@ -64,7 +64,7 @@ function printFrame(index,color,scale,photosReady=false){
  type('0'+(i+1),x+w/2,y+h/2,Math.round(w*.15),'Georgia','#fffdf9')
  }
  }
- if(photosReady&&story.city){drawStamp(c,index,ink);if(index===1)type("P I C M A T E     /     "+date,750,2166,38,"Arial");return paper}
+ if(photosReady&&stampText()){drawStamp(c,index,ink);if(index===1)type("P I C M A T E",750,2166,38,"Arial");return paper}
  if(index===0){
  c.save()
  c.fillStyle=color===4?'#fffaf3':'#242421'
@@ -164,12 +164,12 @@ function setTime(t){seconds=t;label('#timer',t+'s');$('#timer').setAttribute('ar
 $('#timer').onclick=()=>{setTime(({3:5,5:10,10:1,1:3})[seconds]);send('timer',seconds)}
 function stop(clear){
  running=false;runId++;frozen=false;awaiting=null;$('#count').textContent=''
- if(clear){story.frames=[];story.at=story.end=0;retouch.reset();latest='';layers.length=0;originals=[];shots=[];resetDate()}
+ if(clear){story.frames=[];story.end=0;retouch.reset();latest='';layers.length=0;originals=[];shots=[];resetDate()}
  refresh()
 }
 function addShot(url){
 
- if(!shots.length)story.at=Date.now()
+
  shots.push(url);if(shots.length===total)running=false
  refresh()
 }
@@ -1071,14 +1071,14 @@ function showLink(link){
 }
 $('#later').onclick=()=>{
  if(latest)return showLink(latest)
- modal('공유하고 같이 찍기',(story.city?'<p>도시·촬영 시각·날씨가 함께 공유돼요. 영상은 포함되지 않아요.</p>':'')+'<p>지금 보정한 사진을 암호화해 임시 저장합니다. 링크를 가진 사람은 24시간 동안 사진을 보고 저장할 수 있어요.</p><p>카메라로 찍은 인물은 배경을 지워 겹치고, 불러온 사진은 왼쪽에 배치해요. 친구가 찍은 결과는 친구 기기에만 남아요.</p><button class="dark" id="makeLink">사진 공유 링크 만들기</button><p id="progress"></p>')
+ modal('공유하고 같이 찍기',(story.city?'<p>거리 계산용 도시 식별자가 함께 공유돼요. 영상은 포함되지 않아요.</p>':'')+'<p>지금 보정한 사진을 암호화해 임시 저장합니다. 링크를 가진 사람은 24시간 동안 사진을 보고 저장할 수 있어요.</p><p>카메라로 찍은 인물은 배경을 지워 겹치고, 불러온 사진은 왼쪽에 배치해요. 친구가 찍은 결과는 친구 기기에만 남아요.</p><button class="dark" id="makeLink">사진 공유 링크 만들기</button><p id="progress"></p>')
  $('#makeLink').onclick=async e=>{
  const b=e.currentTarget,msg=$('#progress')
  b.disabled=true;msg.textContent='사진을 준비하고 있어요…'
  try{
  let data
  for(const width of [1200,900,600]){
- data=new TextEncoder().encode(JSON.stringify({format,tint,place:story.city?{id:story.city[6],time:story.at,weather:story.weather}:null,frames:shots.map((_,i)=>shareFrame(i,width))}))
+ data=new TextEncoder().encode(JSON.stringify({format,tint,place:story.city?{id:story.city[6]}:null,frames:shots.map((_,i)=>shareFrame(i,width))}))
  if(data.length<5900000)break
  }
  const secret=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12))

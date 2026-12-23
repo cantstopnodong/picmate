@@ -1,4 +1,4 @@
-const story={frames:[],at:0,end:0,city:null,weather:'',friend:null,record:false}
+const story={frames:[],end:0,city:null,friend:null,record:false}
 function distanceKm(a,b){
  const r=Math.PI/180
  const h=Math.sin((a[1]-b[1])*r/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin((a[2]-b[2])*r/2)**2
@@ -6,42 +6,33 @@ function distanceKm(a,b){
 }
 function readStamp(p){
  const city=storyCities.find(c=>c[6]===p?.id)
- if(city&&Number.isSafeInteger(p.time)&&p.time>0&&p.time<1e13)
- story.friend={city,at:p.time,weather:typeof p.weather==='string'?p.weather.slice(0,16):''}
+ story.friend=city||null
 }
 function stampText(){
- const pair=story.friend?[story.friend,story]:[story]
- const title=pair.map(s=>s.city[0]).join('  ↔  ')+(story.friend?'   ·   '+Math.round(distanceKm(story.city,story.friend.city))+' km':'')
- const details=pair.map(s=>{
- let time=new Date(s.at||Date.now()).toLocaleTimeString('ko-KR',{timeZone:s.city[3],hourCycle:'h23',hour:'2-digit',minute:'2-digit'})
- return time+'  '+s.weather
- }).join('     /     ')
- return [title,details]
+ return story.city&&story.friend?Math.round(distanceKm(story.city,story.friend))+' km':''
 }
 function drawStamp(c,index,ink){
  c.save()
  if(index===2){c.translate(2375,900);c.rotate(-Math.PI/2)}
  else c.translate(index?750:670,index?118:3580)
  c.textAlign='center';c.textBaseline='middle';c.fillStyle=ink
- const [title,details]=stampText()
- if(index!==1){c.font='italic 62px Georgia';c.fillText('Picmate',0,index?-142:-72)}
- c.font='bold 55px sans-serif';c.fillText(title,0,index===1?-38:6,1200)
- c.font='43px sans-serif';c.fillText(details,0,index===1?39:78,1200)
+ if(index!==1){c.font='italic 76px Georgia';c.fillText('Picmate',0,-52)}
+ c.font='bold 64px sans-serif';c.fillText(stampText(),0,index===1?0:53,1200)
  c.restore()
 }
 function cityDialog(){
- modal('거리 스탬프',`<small>두 사람 모두 도시를 선택하면 도시 중심 간 직선거리와 각자의 현지 촬영 시각이 표시돼요. 선택한 도시와 시각, 도시 선택 시점의 날씨가 초대 링크에 포함돼요. 날씨 조회에는 도시 중심 좌표만 사용해요.</small>
+ modal('거리 스탬프',`<small>두 사람이 도시를 선택하면 사진과 영상에 두 도시 중심 간 직선거리만 표시돼요. 거리 계산을 위해 초대 링크에 선택한 도시의 식별자가 포함돼요.</small>
  <button id="near" class="dark">현재 위치로 도시 찾기</button>
  <input type="search" id="placeQuery" placeholder="도시 검색 · 서울, Busan" aria-label="도시 검색">
  <div id="cityList"></div><button id="noStamp">스탬프 끄기</button>
- <small>도시 <a href="https://www.geonames.org/" target="_blank">GeoNames</a> · 날씨 <a href="https://open-meteo.com/" target="_blank">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a></small>`)
+ <small>도시 <a href="https://www.geonames.org/" target="_blank">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a></small>`)
  const list=$('#cityList'),query=$('#placeQuery')
  function show(cities){
  list.replaceChildren()
  for(const city of cities){
  const b=document.createElement('button')
  b.textContent=city[0]+' · '+city[4]+' ('+city[5]+')'
- b.onclick=()=>chooseCity(city,list)
+ b.onclick=()=>chooseCity(city)
  list.append(b)
  }
  if(!cities.length)list.textContent='영문 이름이나 가까운 도시를 검색해 주세요.'
@@ -51,34 +42,22 @@ function cityDialog(){
  show(storyCities.filter(c=>q?(c[0]+' '+c[4]).toLowerCase().includes(q):c[5]==='KR').slice(0,30))
  }
  query.oninput()
- $('#noStamp').onclick=()=>chooseCity(null,list)
+ $('#noStamp').onclick=()=>chooseCity(null)
  $('#near').onclick=()=>{
  const fail=()=>{if(list.isConnected)list.textContent='위치를 확인할 수 없어요. 도시를 검색해 주세요.'}
  if(!navigator.geolocation)return fail()
  list.textContent='가까운 도시를 찾고 있어요…'
  navigator.geolocation.getCurrentPosition(({coords})=>{
- if(!list.isConnected||query.disabled||query.value)return
+ if(!list.isConnected||query.value)return
  const pos=[null,coords.latitude,coords.longitude]
  show([...storyCities].sort((a,b)=>distanceKm(a,pos)-distanceKm(b,pos)).slice(0,3))
  },fail,{timeout:8000})
  }
 }
-async function chooseCity(city,list){
- let weather=''
- if(city){
- list.textContent='날씨 확인 중…';$("#placeQuery").disabled=true;$("#near").disabled=true
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500)
- try{
- const res=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+city[1]+'&longitude='+city[2]+'&current=temperature_2m,weather_code',{signal:controller.signal,referrerPolicy:'no-referrer'})
- const {temperature_2m:t,weather_code:w}=(await res.json()).current
- if(Number.isFinite(t)&&Number.isFinite(w))weather=(w===0?'맑음':w<=2?'구름':w===3?'흐림':w<=48?'안개':w>=95?'뇌우':w>=71&&w<=77||w>=85?'눈':'비')+' '+Math.round(t)+'°C'
- }catch{}finally{clearTimeout(timer)}
- }
- if(!list.isConnected||!dlg.open)return
- story.city=city;story.weather=weather;latest=''
- document.querySelectorAll('.stamp').forEach(b=>{b.textContent=city?city[0]+' '+weather:'거리 스탬프';b.setAttribute('aria-pressed',!!city)})
+function chooseCity(city){
+ story.city=city;latest=''
+ document.querySelectorAll('.stamp').forEach(b=>{b.textContent=stampText()||(city?'거리 스탬프 켬':'거리 스탬프');b.setAttribute('aria-pressed',!!city)})
  dlg.close();preview()
- if(city&&!weather)toast('날씨를 불러오지 못해 도시와 시각만 표시해요.')
 }
 function setupStory(){
  document.querySelectorAll('.stamp').forEach(b=>b.onclick=cityDialog)
@@ -110,9 +89,7 @@ function storySlide(canvas,image,i){
  c.drawImage(image,(image.width-sw)/2,0,sw,image.height,32,640-h/2,656,h)
  c.fillStyle=tint===4?'white':'#282625';c.textAlign='center';c.textBaseline='middle'
  c.font='italic 68px Georgia';c.fillText('Picmate',360,550-h/2)
- const [a,b]=story.city?stampText():[date,'']
- c.font='bold 30px sans-serif';c.fillText(a,360,700+h/2,640)
- c.font='24px sans-serif';c.fillText(b,360,744+h/2,640)
+ c.font='bold 34px sans-serif';c.fillText(stampText()||date,360,714+h/2,640)
  for(let k=0;k<total;k++){
  c.globalAlpha=k===i?1:.23;c.fillRect(360-total*24+k*48,1218,39,4)
  }
