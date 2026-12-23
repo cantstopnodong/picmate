@@ -64,6 +64,7 @@ function printFrame(index,color,scale,photosReady=false){
  type('0'+(i+1),x+w/2,y+h/2,Math.round(w*.15),'Georgia','#fffdf9')
  }
  }
+ if(photosReady&&story.city){drawStamp(c,index,ink);if(index===1)type("P I C M A T E     /     "+date,750,2166,38,"Arial");return paper}
  if(index===0){
  c.save()
  c.fillStyle=color===4?'#fffaf3':'#242421'
@@ -163,11 +164,12 @@ function setTime(t){seconds=t;label('#timer',t+'s');$('#timer').setAttribute('ar
 $('#timer').onclick=()=>{setTime(({3:5,5:10,10:1,1:3})[seconds]);send('timer',seconds)}
 function stop(clear){
  running=false;runId++;frozen=false;awaiting=null;$('#count').textContent=''
- if(clear){retouch.reset();latest='';layers.length=0;originals=[];shots=[];resetDate()}
+ if(clear){story.frames=[];story.at=story.end=0;retouch.reset();latest='';layers.length=0;originals=[];shots=[];resetDate()}
  refresh()
 }
 function addShot(url){
 
+ if(!shots.length)story.at=Date.now()
  shots.push(url);if(shots.length===total)running=false
  refresh()
 }
@@ -185,6 +187,7 @@ function readyUI(){
 let frozen=false,awaiting=null,offset=0,best=Infinity,serial=0
 function clock(){return performance.timeOrigin+performance.now()}
 async function countdown(at,id){
+ story.end=at;story.frames.length=shots.length
  while(id===runId){
  const left=at-clock()
  if(left<=0)break
@@ -534,7 +537,7 @@ function render(){
  transmit()
 }
 let prev=0
-function loop(now){if(now-prev>=30){render();prev=now}requestAnimationFrame(loop)}
+function loop(now){if(now-prev>=30){render();sampleStory();prev=now}requestAnimationFrame(loop)}
 requestAnimationFrame(loop)
 let sequence=0
 async function receive({type,data}){
@@ -1029,6 +1032,7 @@ const retouch=(()=>{
 })()
 
 editorSetup()
+setupStory()
 const relay='https://picmate-invite.daringray512.chatgpt.site/'
 const published='https://cantstopnodong.github.io/picmate/'
 const encodeKey=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
@@ -1067,14 +1071,14 @@ function showLink(link){
 }
 $('#later').onclick=()=>{
  if(latest)return showLink(latest)
- modal('공유하고 같이 찍기','<p>지금 보정한 사진을 암호화해 임시 저장합니다. 링크를 가진 사람은 24시간 동안 사진을 보고 저장할 수 있어요.</p><p>카메라로 찍은 인물은 배경을 지워 겹치고, 불러온 사진은 왼쪽에 배치해요. 친구가 찍은 결과는 친구 기기에만 남아요.</p><button class="dark" id="makeLink">사진 공유 링크 만들기</button><p id="progress"></p>')
+ modal('공유하고 같이 찍기',(story.city?'<p>도시·촬영 시각·날씨가 함께 공유돼요. 영상은 포함되지 않아요.</p>':'')+'<p>지금 보정한 사진을 암호화해 임시 저장합니다. 링크를 가진 사람은 24시간 동안 사진을 보고 저장할 수 있어요.</p><p>카메라로 찍은 인물은 배경을 지워 겹치고, 불러온 사진은 왼쪽에 배치해요. 친구가 찍은 결과는 친구 기기에만 남아요.</p><button class="dark" id="makeLink">사진 공유 링크 만들기</button><p id="progress"></p>')
  $('#makeLink').onclick=async e=>{
  const b=e.currentTarget,msg=$('#progress')
  b.disabled=true;msg.textContent='사진을 준비하고 있어요…'
  try{
  let data
  for(const width of [1200,900,600]){
- data=new TextEncoder().encode(JSON.stringify({format,tint,frames:shots.map((_,i)=>shareFrame(i,width))}))
+ data=new TextEncoder().encode(JSON.stringify({format,tint,place:story.city?{id:story.city[6],time:story.at,weather:story.weather}:null,frames:shots.map((_,i)=>shareFrame(i,width))}))
  if(data.length<5900000)break
  }
  const secret=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12))
@@ -1106,12 +1110,13 @@ async function loadInvitation(match){
  const image=new Image();image.src=f.src;await image.decode()
  return {image,split:!!f.split}
  }))
+ readStamp(pack.place)
  selectFrame(pack.format,pack.tint)
  placement.x=Math.abs(placement.x)
  document.body.classList.add('joining')
  $('#changeFrame').hidden=true
  dlg.close();statusUI()
- modal('친구와 이어 찍기','<p>친구가 먼저 찍은 '+total+'장에 맞춰 포즈를 취해 주세요. 배경은 자동으로 지워지고 내 모습은 오른쪽에 배치돼요. 촬영 결과는 내 기기에만 저장돼요.</p><button class="dark" id="joinNow">이어 찍기</button>')
+ modal('친구와 이어 찍기','<p>'+(story.friend?'거리 스탬프를 켜면 두 도시의 거리를 남길 수 있어요. ':'')+'친구가 먼저 찍은 '+total+'장에 맞춰 포즈를 취해 주세요. 배경은 자동으로 지워지고 내 모습은 오른쪽에 배치돼요. 촬영 결과는 내 기기에만 저장돼요.</p><button class="dark" id="joinNow">이어 찍기</button>')
  $('#joinNow').onclick=()=>dlg.close()
  }catch{invalidLink()}
 }
@@ -1123,6 +1128,7 @@ function invalidLink(){
 
 if(location.hash.startsWith('#join='))loadInvitation(location.hash.match(laterPattern))
 else if(inviteCode)openRoom(inviteCode[1]);else picker()
+
 
 
 
