@@ -29,9 +29,10 @@ const formats=[
  {name:'프로필 네컷',desc:'세로 2 × 2',w:1500,h:2250,x:60,y:236,cw:680,ch:916,g:20,cols:2,n:4},
  {name:'포토 엽서',desc:'가로 3 × 2',w:2700,h:1800,x:70,y:70,cw:650,ch:820,g:20,cols:3,n:6}
 ]
-const paperColors=['#fffdfa','#efb3b0','#99c4dc','#c7b9d7','#202022']
-const colorNames=['아이보리','로즈','스카이','라벤더','블랙']
-let format=0,tint=1,total=4,draft=0,shade=1
+const paperColors=['#fffdfa','#efb3b0','#99c4dc','#c7b9d7','#353537','#a3a3a5']
+const colorNames=['아이보리','로즈','스카이','라벤더','블랙','그레이']
+const defaultTint=5
+let format=0,tint=defaultTint,total=4,draft=0,shade=defaultTint
 const splitOffset=()=>format?155:300
 const takeText=()=>total===6?'여섯 컷 촬영':'네 컷 촬영'
 function rect(f,i){
@@ -80,7 +81,7 @@ function showChoices(){
  b.setAttribute('aria-pressed',String(i===draft))
  b.innerHTML='<div class="sample"></div><strong>'+f.name+'</strong><span>'+f.desc+'</span>'
  const sample=b.firstChild
- const color=i===draft?shade:[1,3,0][i]
+ const color=i===draft?shade:defaultTint
  sample.append(printFrame(i,color,.22))
  b.onclick=()=>{draft=i;shade=color;showChoices()}
  choice.append(b)
