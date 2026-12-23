@@ -134,7 +134,7 @@ article input,select{padding:12px;border:1px solid var(--line);border-radius:9px
 
 
 #picker,.choosing main,.complete #frameName{display:none}
-.choosing #picker{display:block;width:min(94%,930px);text-align:center;margin:clamp(24px,5vh,64px) auto 30px}
+.choosing #picker{display:block;width:min(94%,930px);text-align:center;margin:18px auto 30px}
 #picker h1{font-size:28px;letter-spacing:-1.4px;margin:0 0 10px}
 #picker p{margin:0;color:#706d68;font-size:15px}
 #choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:32px auto}
@@ -179,7 +179,7 @@ body:not(.complete):is([data-layout="1"],[data-layout="2"]) main{max-width:600px
  .sample canvas{max-width:82%}
  #choices button[aria-pressed=true]:after{right:5px;top:5px;width:18px;line-height:18px;font-size:11px}
  #picker h1{font-size:23px}
- .choosing #picker{margin-top:9vh}
+ .choosing #picker{margin-top:14px}
  .complete #results canvas{max-height:40svh}
  body:not(.complete) main{margin-top:12px}
 }
