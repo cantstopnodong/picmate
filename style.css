@@ -135,6 +135,7 @@ article input,select{padding:12px;border:1px solid var(--line);border-radius:9px
 
 #picker,.choosing main,.complete #frameName{display:none}
 .choosing #picker{display:block;width:min(92%,840px);text-align:center;margin:18px auto 30px}
+#picker h1{margin:0 0 14px;font-size:clamp(19px,2.2vw,24px);letter-spacing:-.05em}
 #choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 auto 18px}
 #choices button{height:auto;flex-direction:column;border-radius:16px;background:#efede8;border:1px solid transparent;padding:12px 10px;gap:6px;position:relative}
 #choices button[aria-pressed=true]{border-color:#242421;box-shadow:inset 0 0 0 1px #242421}
