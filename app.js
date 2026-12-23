@@ -826,10 +826,19 @@ function paint(canvas,i,transparent=false){
 }
 const retouch=(()=>{
  const settings=['피부 보정 · 블러','피부 보정 · 여드름 스팟 제거','눈 키우기','얼굴 브이라인']
- const on=settings.map(()=>false),buttons=[]
+ const on=settings.map(()=>false),buttons=[],ranges=[]
+ const strength=settings.map(()=>.5)
+ let redraw=0
+ function display(i){
+ const {row,input,value}=ranges[i]
+ row.hidden=!on[i]
+ input.value=Math.round(strength[i]*100)
+ value.textContent=input.value+'%'
+ input.setAttribute('aria-valuetext',value.textContent)
+ }
  let cache=null,queue=Promise.resolve(),detector,found
  function reset(){
- cache=null;on.fill(false)
+ cancelAnimationFrame(redraw);cache=null;on.fill(false);strength.fill(.5);ranges.forEach((_,i)=>display(i))
  for(const button of buttons)button.setAttribute('aria-checked','false')
  $('#beautyStatus').textContent=''
  $('#later').disabled=false
@@ -863,7 +872,7 @@ const retouch=(()=>{
  if(originals.length!==total)return
  latest=''
  on[i]=!on[i]
- buttons[i].setAttribute('aria-checked',String(on[i]))
+ buttons[i].setAttribute('aria-checked',String(on[i]));display(i)
  ensureFaces()
  }
  function ensureFaces(){
@@ -885,7 +894,20 @@ const retouch=(()=>{
  const b=document.createElement('button')
  b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-checked','false')
  b.textContent=label;b.onclick=()=>toggle(i)
- $('#switches').append(b);buttons.push(b)
+ const row=document.createElement('div'),input=document.createElement('input'),value=document.createElement('output')
+ row.className='intensity';row.id='intensity-'+i
+ b.setAttribute('aria-controls',row.id)
+ input.type='range';input.min=0;input.max=100;input.step=1
+ input.id='strength-'+i;input.setAttribute('aria-label',label+' 강도')
+ value.setAttribute('for',input.id)
+ input.oninput=()=>{
+ strength[i]=input.valueAsNumber/100
+ latest='';display(i)
+ cancelAnimationFrame(redraw)
+ redraw=requestAnimationFrame(preview)
+ }
+ row.append(input,value);ranges.push({row,input,value})
+ $('#switches').append(b,row);buttons.push(b);display(i)
  })
  const bound=x=>Math.min(1,Math.max(0,x))
  function skinMask(points,w,h,size){
@@ -941,12 +963,12 @@ const retouch=(()=>{
  if(!mask[j+3]||pixels[j+3]<245)continue
  const dr=pixels[j]-avg[j],dg=pixels[j+1]-avg[j+1],db=pixels[j+2]-avg[j+2]
  const edge=Math.max(Math.abs(dr),Math.abs(dg),Math.abs(db))
- const blur=on[0] ? .58*bound((40-edge)/30) : 0
+ const blur=on[0] ? strength[0]*.96*bound((40-edge)/30) : 0
  let spot=0
  if(on[1]&&edge>6){
  const redness=dr-(dg+db)*.5,dark=-(dr+dg+db)/3
  const ring=Math.max(...[j-4*r,j+4*r,j-4*w*r,j+4*w*r].map(m=>Math.abs(pixels[m+1]-avg[j+1])))
- spot=.94*bound(Math.max((redness-5)/14,(dark-10)/17))*bound((44-ring)/26)
+ spot=strength[1]*bound(Math.max((redness-5)/14,(dark-10)/17))*bound((44-ring)/26)
  }
  const blend=Math.max(blur,spot)
  pixels[j]-=dr*blend;pixels[j+1]-=dg*blend;pixels[j+2]-=db*blend
@@ -958,15 +980,16 @@ const retouch=(()=>{
  for(let y=Math.max(0,Math.floor(cy-r));y<Math.min(h,cy+r);y++)for(let x=Math.max(0,Math.floor(cx-r));x<Math.min(w,cx+r);x++){
  const u=x-cx,v=y-cy,q=1-(u*u+v*v)/(r*r)
  if(q<=0)continue
- const sx=x+q*q*(eye?-.16*u:dx),sy=y+q*q*(eye?-.16*v:dy)
+ const weight=q*q*2*strength[eye?2:3]
+ const sx=x+weight*(eye?-.16*u:dx),sy=y+weight*(eye?-.16*v:dy)
  if(sx<0||sx>=w-1||sy<0||sy>=h-1)continue
  const a=Math.floor(sx),b=Math.floor(sy),fx=sx-a,fy=sy-b
  const j=(y*w+x)*4,m=(b*w+a)*4,n=m+w*4
  for(let k=0;k<4;k++)pixels[j+k]=(1-fy)*((1-fx)*src[m+k]+fx*src[m+k+4])+fy*((1-fx)*src[n+k]+fx*src[n+k+4])
  }
  }
- if(on[2])for(const [a,b] of [[33,133],[362,263]])warp((pts[a][0]+pts[b][0])/2,(pts[a][1]+pts[b][1])/2,Math.min(size*.216,distance(a,b)*1.04),0,0,true)
- if(on[3])for(const id of [172,397]){
+ if(on[2]&&strength[2])for(const [a,b] of [[33,133],[362,263]])warp((pts[a][0]+pts[b][0])/2,(pts[a][1]+pts[b][1])/2,Math.min(size*.216,distance(a,b)*1.04),0,0,true)
+ if(on[3]&&strength[3])for(const id of [172,397]){
  const [x,y]=pts[id]
  warp(x,y,size*.32,(x-pts[17][0])*.067,(y-pts[17][1])*.04,false)
  }
