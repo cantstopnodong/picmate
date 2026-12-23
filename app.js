@@ -16,16 +16,112 @@ function toast(s){clearTimeout(toastId);$('#toast').textContent=s;toastId=setTim
 const dlg=$('dialog')
 function modal(title,body){$('h2').textContent=title;$('article').innerHTML=body;dlg.showModal()}
 $('#close').onclick=()=>dlg.close()
-$('#help').onclick=()=>modal('우리 둘의 네 컷',`<p>① 카메라를 켜거나 사진을 1~4장 불러오세요. 아무것도 선택하지 않으면 기본 배경으로 시험 촬영해요. 타이머를 누르면 각 컷의 대기 시간이 바뀌어요.</p>
+$('#help').onclick=()=>modal('Picmate 사용법',`<p>① 프레임과 색상을 고른 뒤 카메라를 켜거나 사진을 프레임에 맞게 최대 6장 불러오세요. 아무것도 선택하지 않으면 기본 배경으로 시험 촬영해요. 타이머를 누르면 각 컷의 대기 시간이 바뀌어요.</p>
 <p>② 친구 초대 → 초대 링크 복사를 눌러 친구에게 보내세요. 친구가 링크를 열면 같은 방에 들어와요.</p>
 <p>③ 방장은 왼쪽에 배경을 지운 모습으로, 친구는 배경과 함께 화면 전체에 나와요. 친구는 화면 오른쪽에 서 주세요.</p>
-<p>④ 한 명만 네 컷 촬영을 누르면 자동으로 네 번 찍어요. 촬영 후 전체 또는 원하는 컷을 골라 보정하고 저장하세요.</p>카메라 영상과 선택한 사진은 상대와 공유돼요. 마이크는 직접 켤 때만 전송돼요. 방장은 촬영 후 배경과 인물 위치를 조절할 수 있어요. 보정 결과는 각자 저장해요.`)
+<p>④ 한 명만 촬영 버튼을 누르면 선택한 프레임에 맞춰 네 번 또는 여섯 번 찍어요. 촬영 후 전체 또는 원하는 컷을 골라 보정하고 저장하세요.</p>카메라 영상과 선택한 사진은 상대와 공유돼요. 마이크는 직접 켤 때만 전송돼요. 방장은 촬영 후 배경과 인물 위치를 조절할 수 있어요. 보정 결과는 각자 저장해요.`)
 let otherLoading=false
 let shots=[],seconds=3,running=false,runId=0,date
 function resetDate(){date=new Date().toLocaleDateString('sv-SE').replaceAll('-','.')}
 resetDate()
+const formats=[
+ {name:'클래식 네컷',desc:'세로 1 × 4',w:1340,h:3710,x:70,y:70,cw:1200,ch:800,g:60,cols:1,n:4},
+ {name:'프로필 네컷',desc:'세로 2 × 2',w:1500,h:2250,x:60,y:236,cw:680,ch:916,g:20,cols:2,n:4},
+ {name:'포토 엽서',desc:'가로 3 × 2',w:2700,h:1800,x:70,y:70,cw:650,ch:820,g:20,cols:3,n:6}
+]
+const paperColors=['#fffdfa','#efb3b0','#99c4dc','#c7b9d7','#202022']
+const colorNames=['아이보리','로즈','스카이','라벤더','블랙']
+let format=0,tint=1,total=4,draft=0,shade=1
+const splitOffset=()=>format?155:300
+const takeText=()=>total===6?'여섯 컷 촬영':'네 컷 촬영'
+function rect(f,i){
+ return [f.x+i%f.cols*(f.cw+f.g),f.y+Math.floor(i/f.cols)*(f.ch+f.g),f.cw,f.ch]
+}
+function printFrame(index,color,scale,photosReady=false){
+ const f=formats[index],paper=makeCanvas(Math.round(f.w*scale),Math.round(f.h*scale)),c=paper.getContext('2d')
+ c.scale(paper.width/f.w,paper.height/f.h)
+ c.fillStyle=paperColors[color];c.fillRect(0,0,f.w,f.h)
+ const ink=color===4?'#fffaf3':color===0?'#332e2d':'#423d41'
+ function type(str,x,y,size,font='Georgia',tone=ink){
+ c.fillStyle=tone;c.textAlign='center';c.textBaseline='middle';c.font=size+'px '+font;c.fillText(str,x,y)
+ }
+ const tile=photosReady?makeCanvas(scale===1?1200:540,scale===1?800:360):null
+ for(let i=0;i<f.n;i++){
+ const [x,y,w,h]=rect(f,i)
+ if(tile){
+ paint(tile,i)
+ const sw=tile.height*w/h
+ c.drawImage(tile,(tile.width-sw)/2,0,sw,tile.height,x,y,w,h)
+ }else{
+ const grad=c.createLinearGradient(x,y,x+w,y+h)
+ grad.addColorStop(0,'#c0bbb5');grad.addColorStop(.48,'#e4ded6');grad.addColorStop(1,'#a79f99')
+ c.fillStyle=grad;c.fillRect(x,y,w,h)
+ type('0'+(i+1),x+w/2,y+h/2,Math.round(w*.15),'Georgia','#fffdf9')
+ }
+ if(photosReady&&scale!==1&&editTarget===i){c.strokeStyle='white';c.lineWidth=14;c.strokeRect(x+10,y+10,w-20,h-20)}
+ }
+ if(index===0){
+ type('너랑  ♡  나랑',670,3590,105,'sans-serif',color===0?ink:'white')
+ }else if(index===1){
+ type('♥',750,122,134,'Georgia',color===0?'#ba929b':'white')
+ type('P I C M A T E     /     '+date,750,2166,38,'Arial')
+ }else{
+ c.save();c.translate(2375,900);c.rotate(-Math.PI/2)
+ type('Picmate',0,-44,144)
+ type('PHOTO   No. 06     ·     '+date,0,98,38,'monospace');c.restore()
+ for(const y of [110,1690]){c.fillStyle=ink;c.fillRect(2180,y,445,4);c.fillRect(2570,y-48,4,100)}
+ }
+ return paper
+}
+function showChoices(){
+ const choice=$('#choices');choice.replaceChildren()
+ formats.forEach((f,i)=>{
+ const b=document.createElement('button')
+ b.setAttribute('aria-pressed',String(i===draft))
+ b.innerHTML='<div class="sample"></div><strong>'+f.name+'</strong><span>'+f.desc+'</span>'
+ const sample=b.firstChild
+ const color=i===draft?shade:[1,3,0][i]
+ if(i===0)sample.append(printFrame(i,color===2?1:2,.19))
+ sample.append(printFrame(i,color,.22))
+ b.onclick=()=>{draft=i;shade=color;showChoices()}
+ choice.append(b)
+ })
+ Array.from($('#swatches').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===shade)))
+ $('#toneName').textContent=colorNames[shade]
+}
+function selectFrame(index,color){
+ if(!Number.isInteger(index)||!formats[index]||!Number.isInteger(color)||!paperColors[color]||running||shots.length)return
+ format=index;tint=color;total=formats[index].n
+ document.body.classList.remove('choosing')
+ document.body.dataset.layout=index
+ $('#frameName').textContent=formats[index].name+' · '+colorNames[color]
+ $('#frameName').style.setProperty('--swatch',paperColors[color])
+ $('#frameName').disabled=guest
+ $('#changeFrame').hidden=guest
+ $('#stage').style.setProperty('--ratio',formats[index].cw/formats[index].ch)
+ placement.x=index?-145:-245
+ refresh();readyUI()
+ if(!guest)send('format',[format,tint])
+}
+function picker(){
+ draft=format;shade=tint;showChoices()
+ document.body.classList.add('choosing')
+ window.scrollTo(0,0)
+}
+paperColors.forEach((color,i)=>{
+ const b=document.createElement('button')
+ b.style.background=color;b.title=colorNames[i];b.setAttribute('aria-label',colorNames[i])
+ b.onclick=()=>{shade=i;showChoices()}
+ $('#swatches').append(b)
+})
+$('#continue').onclick=()=>selectFrame(draft,shade)
+$('#frameName').onclick=()=>{if(!shots.length&&!running&&!guest)picker()}
+$('#changeFrame').onclick=()=>{if(!guest&&confirm('현재 사진을 지우고 프레임을 다시 고를까요?')){action('reset');picker()}}
+
+
+
 function refresh(){
- const complete=shots.length===4
+ const complete=shots.length===total
  const grid=$('#results')
  grid.hidden=!complete
  if(!complete){grid.replaceChildren();$('#shoot').disabled=false}
@@ -35,21 +131,17 @@ function refresh(){
  if(complete)$('.controls>div').append(cam)
  else if(cam.parentElement!==$('.screen'))$('.screen').append(cam)
  document.body.classList.toggle('running',running)
- $('#counter').textContent='0'+Math.min(4,shots.length+1)+' / 04'
- $('#save').disabled=shots.length!==4
- label('#shoot',running?'촬영 중지':shots.length===4?'사진 저장':'네 컷 촬영')
+ $('#counter').textContent='0'+Math.min(total,shots.length+1)+' / 0'+total
+ $('#save').disabled=shots.length!==total
+ label('#shoot',running?'촬영 중지':shots.length===total?'사진 저장':takeText())
  $('#timer').disabled=running
+ $('#frameName').disabled=!!shots.length||running||document.body.classList.contains('paired')&&guest
  if(otherLoading&&!complete)readyUI()
 }
 refresh()
 async function save(){
- const out=makeCanvas(1360,3760),c=out.getContext('2d')
- c.fillStyle='#faf9f6';c.fillRect(0,0,out.width,out.height)
- if(originals.length!==4)return
- const frame=makeCanvas()
- for(let i=0;i<4;i++){paint(frame,i);c.drawImage(frame,80,80+i*860)}
- c.fillStyle='#242320';c.font='italic 116px Georgia';c.fillText('Picmate',80,3650)
- c.font='48px monospace';c.textAlign='right';c.fillText(date,1280,3650)
+ if(originals.length!==total)return
+ const out=printFrame(format,tint,1,true)
  out.toBlob(blob=>{const a=document.createElement('a');a.download='Picmate-'+date+'.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)})
 }
 $('#save').onclick=save
@@ -62,7 +154,7 @@ function stop(clear){
 }
 function addShot(url){
 
- shots.push(url);if(shots.length===4)running=false
+ shots.push(url);if(shots.length===total)running=false
  refresh()
 }
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -71,10 +163,10 @@ function readyUI(){
  const loading=!!stream&&!guest&&mode==='인물 자동 인식'&&!maskReady
  if(preparing!==loading){preparing=loading;send('loading',loading)}
  const blocked=loading||(guest&&otherLoading)
- if(shots.length===4)return
- $('#shoot').disabled=blocked&&!running&&shots.length<4
+ if(shots.length===total)return
+ $('#shoot').disabled=blocked&&!running&&shots.length<total
  if($('#shoot').disabled)label('#shoot','배경 준비 중…')
- else if(!running&&shots.length<4)label('#shoot','네 컷 촬영')
+ else if(!running&&shots.length<total)label('#shoot',takeText())
 }
 let frozen=false,awaiting=null,offset=0,best=Infinity,serial=0
 function clock(){return performance.timeOrigin+performance.now()}
@@ -101,7 +193,7 @@ async function guestCapture({at,key}){
  if(id===runId)send('still',{key,bytes})
 }
 async function start(){
- if(running||shots.length>=4||preparing)return
+ if(document.body.classList.contains("choosing")||running||shots.length>=total||preparing)return
  if(!stream&&!photos.length&&!conn)toast("기본 배경으로 시험 촬영합니다.")
  running=true;const id=++runId
  refresh();send('start')
@@ -115,7 +207,7 @@ async function start(){
  if(id!==runId)return
  if(best===Infinity){action('stop');toast('시간을 맞추지 못했어요. 다시 촬영해 주세요.');return}
  }
- while(shots.length<4){
+ while(shots.length<total){
  const at=clock()+seconds*1000,key=++serial
  const partner=conn?new Promise(resolve=>{awaiting={key,resolve}}):Promise.resolve(null)
  send('plan',{at:at+offset,key})
@@ -144,7 +236,7 @@ async function start(){
  }
  if(snap){
  if(photos.length||mode==='원본 영상'){
- if(back){c.beginPath();c.rect(side===2?600:0,0,600,800);c.clip();c.translate(side===2?300:-300,0)}
+ if(back){c.beginPath();c.rect(side===2?600:0,0,600,800);c.clip();c.translate(side===2?splitOffset():-splitOffset(),0)}
  cover(c,snap,isFlipped())
  }else if(maskReady){person(c)}
  else{action('stop');return}
@@ -160,7 +252,7 @@ function action(cmd){
  if(cmd==='start'){start();return}
  stop(cmd==='reset');send(cmd)
 }
-$('#shoot').onclick=()=>running?action('stop'):shots.length===4?save():action('start')
+$('#shoot').onclick=()=>running?action('stop'):shots.length===total?save():action('start')
 $('#reset').onclick=()=>action('reset')
 
 let stream,mirrored=true,mode='인물 자동 인식',model,maskReady=false,busy=false,epoch=0,side=0
@@ -175,7 +267,7 @@ $('#import').onclick=()=>{
  $('#files').click()
 }
 $('#files').onchange=async e=>{
- const files=Array.from(e.target.files).slice(0,4)
+ const files=Array.from(e.target.files).slice(0,total)
  e.target.value=''
  if(!files.length||running)return
  const selected=[]
@@ -189,7 +281,7 @@ $('#files').onchange=async e=>{
  drawStudio(c);cover(c,image);selected.push(frame)
  }finally{URL.revokeObjectURL(url)}
  }
- if(running||stream||shots.length===4)return
+ if(running||stream||shots.length===total)return
  photos=selected;photoFlip=false;statusUI()
  toast('사진 '+photos.length+'장을 순서대로 사용해요.'+(conn?' 친구와 공유돼요.':''))
  }catch{toast('사진을 열 수 없어요. JPG나 PNG로 다시 선택해 주세요.')}
@@ -212,7 +304,7 @@ $('#cam').onclick=async()=>{
  try{
  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:1280},height:{ideal:854},facingMode:'user'}})
  video.srcObject=stream;await video.play();photos=[];stream.getVideoTracks()[0].onended=cameraOff;statusUI()
- }catch{cameraOff();toast('카메라 없이도 네 컷 촬영을 누르거나 사진을 불러올 수 있어요.')}
+ }catch{cameraOff();toast('카메라 없이도 촬영 버튼을 누르거나 사진을 불러올 수 있어요.')}
  finally{$('#cam').disabled=false}
 }
 async function segment(input=video){
@@ -363,7 +455,7 @@ function transmit(){
  },'image/jpeg',.78)
 }
 function render(){
- if(frozen||shots.length===4)return
+ if(frozen||shots.length===total)return
  const live=currentSource()
  const preview=streaming()?(guest||call.present?call.video:null):remote
  if(guest){
@@ -375,7 +467,7 @@ function render(){
  else drawStudio(ctx)
  if(live){
  if(photos.length||mode==='원본 영상'){
- ctx.save();if(preview){ctx.beginPath();ctx.rect(side===2?600:0,0,600,800);ctx.clip();ctx.translate(side===2?300:-300,0)}
+ ctx.save();if(preview){ctx.beginPath();ctx.rect(side===2?600:0,0,600,800);ctx.clip();ctx.translate(side===2?splitOffset():-splitOffset(),0)}
  cover(ctx,live,isFlipped());ctx.restore()
  }else{
  if(mode==='인물 자동 인식')segment();else chroma()
@@ -396,6 +488,7 @@ async function receive({type,data}){
  return
  }
  if(type==='present'&&call){call.present=!!data;return}
+ if(type==='format'&&guest&&Array.isArray(data)){selectFrame(...data);return}
  if(type==='loading'&&guest){otherLoading=!!data;readyUI();return}
  if(type==='ping'&&guest){send('pong',[data,clock()]);return}
  if(type==='pong'&&!guest){
@@ -421,6 +514,7 @@ async function receive({type,data}){
  }
 }
 function leave(){closeCall()
+ $('#changeFrame').hidden=false
  if(guest&&location.hash)history.replaceState(null,'',location.pathname)
  otherLoading=false;session++;sequence++;room='';guest=false;connecting=false;pending=false
  const old=conn;conn=null;old?.close();transport?.close();transport=null
@@ -430,7 +524,7 @@ function leave(){closeCall()
 function connected(link){
  if(conn){link.close();return}
  conn=link;beginCall().catch(closeCall);connecting=false;stop(true);dlg.close();statusUI();toast('연결 완료! 한 명만 촬영을 눌러 주세요.')
- if(!guest){send('reset');send('loading',preparing);send('timer',seconds)}
+ if(!guest){send('reset');send('format',[format,tint]);send('loading',preparing);send('timer',seconds)}
 }
 function lost(){leave();toast('연결이 종료됐어요. 사진은 저장할 수 있어요.')}
 function bind(link,id){
@@ -442,7 +536,7 @@ const home=location.protocol==='https:'?location.origin+location.pathname:'https
 function showRoom(){
  const url=home+'#room='+room
  modal(conn?'친구와 연결됨':guest?'방에 접속 중':'친구 초대',conn?
- '<p>한 명만 네 컷 촬영을 누르세요. 촬영이 끝날 때까지 화면을 열어 두세요.</p>':
+ '<p>한 명만 촬영 버튼을 누르세요. 촬영이 끝날 때까지 화면을 열어 두세요.</p>':
  guest?'<p id="state">친구에게 연결하고 있어요…</p>':
  `<p>아래 링크를 친구 한 명에게 보내세요. 친구가 들어오면 영상과 사진이 공유돼요.</p><input readonly aria-label="초대 링크" id="code" value="${url}">
  <button class="dark" id="copy">초대 링크 복사</button><p id="state">친구를 기다리고 있어요.</p>`)
@@ -455,7 +549,7 @@ function openRoom(code){
  guest=!!code;connecting=true
  room=code||Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase()
  showRoom();statusUI()
- const key='picmate-v3-'+room
+ const key='picmate-v4-'+room
  // Same-browser tabs can connect even when the public signaling service is unavailable.
  if(window.BroadcastChannel){
  const bus=transport=new BroadcastChannel(key),token=crypto.randomUUID(),local={open:true,send:msg=>bus.postMessage({msg,to:local.other,from:token}),close:()=>bus.postMessage({bye:true,to:local.other,from:token})}
@@ -485,11 +579,12 @@ function openRoom(code){
  },guest?400:0)
 }
 $('#invite').onclick=()=>{
+ if(document.body.classList.contains('choosing'))selectFrame(draft,shade)
  if(room){showRoom();return}
  openRoom()
 }
 const inviteCode=location.hash.match(/^#room=([A-F0-9]{32})$/)
-if(inviteCode)openRoom(inviteCode[1])
+
 window.addEventListener('pagehide',()=>{leave();cameraOff()})
 
 
@@ -506,7 +601,7 @@ window.addEventListener('pagehide',()=>{leave();cameraOff()})
 
 const layers=[]
 let originals=[],editFrame,editTarget=-1
-const defaults=()=>({light:0,contrast:0,sat:0,warm:0,mono:false,flip:false,x:-245,y:0,zoom:100,key:'auto'})
+const defaults=()=>({light:0,contrast:0,sat:0,warm:0,mono:false,flip:false,x:placement.x,y:0,zoom:100,key:'auto'})
 let edits=[]
 const sliders={light:'밝기',contrast:'대비',sat:'채도',warm:'온도',x:'좌우 위치',y:'상하 위치',zoom:'인물 크기'}
 function editorSetup(){
@@ -518,9 +613,9 @@ function editorSetup(){
  editor.querySelector(['x','y','zoom'].includes(name)?'#position':'#tone').append(row)
  row.querySelector('input').oninput=e=>updateEdit(name,+e.target.value)
  }
- for(let i=-1;i<4;i++){
+ for(let i=-1;i<6;i++){
  const b=document.createElement('button');b.textContent=i<0?'전체':(i+1)+'컷'
- b.onclick=()=>{editTarget=i;syncEditor()}
+ b.onclick=()=>{editTarget=i;syncEditor();preview()}
  $('#targets').append(b)
  }
  for(const key of ['mono','flip'])$('#'+key).onclick=()=>updateEdit(key,!edits[Math.max(editTarget,0)][key])
@@ -549,23 +644,29 @@ async function openEditor(){
  const images=await Promise.all(group.map(async src=>{const im=new Image();im.src=src;await im.decode();return im}))
  if(group!==shots)return
  originals=images
- $('#results').replaceChildren(...images.map((im,i)=>{
- const tile=makeCanvas(540,360);tile.onclick=()=>{editTarget=i;syncEditor()};return tile
- }))
+ Array.from($('#targets').children).forEach((b,i)=>b.hidden=i>total)
  syncEditor();preview();$('#shoot').disabled=false
 }
 function preview(){
- if(originals.length!==4||shots.length!==4)return
- Array.from($('#results').children).forEach((canvas,i)=>paint(canvas,i))
+ if(originals.length!==total||shots.length!==total)return
+ const sheet=printFrame(format,tint,.48,true)
+ sheet.onclick=e=>{
+ const f=formats[format],r=sheet.getBoundingClientRect(),x=(e.clientX-r.left)*f.w/r.width,y=(e.clientY-r.top)*f.h/r.height
+ for(let i=0;i<total;i++){
+ const [u,v,w,h]=rect(f,i)
+ if(x>=u&&x<u+w&&y>=v&&y<v+h){editTarget=i;syncEditor();preview();break}
+ }
+ }
+ $('#results').replaceChildren(sheet)
 }
 function paint(canvas,i){
  const e=edits[i],l=layers[i],c=canvas.getContext('2d',{willReadFrequently:true})
  c.save();c.scale(canvas.width/1200,canvas.height/800)
  if(e.flip){c.translate(1200,0);c.scale(-1,1)}
- if(l?.mask&&(e.key!=='auto'||e.x!==-245||e.y!==0||e.zoom!==100)){
+ if(l?.mask&&(e.key!=='auto'||e.x!==placement.x||e.y!==0||e.zoom!==100)){
  c.drawImage(l.base,0,0)
  if(e.key==='raw'){
- if(l.paired){c.beginPath();c.rect(e.x>0?600:0,0,600,800);c.clip();c.translate(e.x>0?300:-300,0)}
+ if(l.paired){c.beginPath();c.rect(e.x>0?600:0,0,600,800);c.clip();c.translate(e.x>0?splitOffset():-splitOffset(),0)}
  cover(c,l.raw,true,1200,800)
  }else{
  let mask=l.mask
@@ -591,6 +692,11 @@ function paint(canvas,i){
  c.putImageData(frame,0,0)
 }
 editorSetup()
+if(inviteCode)openRoom(inviteCode[1]);else picker()
+
+
+
+
 
 
 

@@ -131,3 +131,57 @@ article input,select{padding:12px;border:1px solid var(--line);border-radius:9px
 
 
 .complete .voice{position:static;transform:none;justify-content:center;gap:6px;margin-top:12px}#editor button[aria-pressed=true]:hover{background:#292824}#editor .voice button:hover{background:#292824}#editor button{transition:none}
+
+
+#picker,.choosing main,.complete #frameName{display:none}
+.choosing #picker{display:block;width:min(94%,930px);text-align:center;margin:clamp(24px,5vh,64px) auto 30px}
+#picker h1{font-size:28px;letter-spacing:-1.4px;margin:0 0 10px}
+#picker p{margin:0;color:#706d68;font-size:15px}
+#choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:32px auto}
+#choices button{height:auto;flex-direction:column;border-radius:16px;background:#efede8;border:1px solid transparent;padding:14px 10px 24px;gap:6px;position:relative}
+#choices button[aria-pressed=true]{border-color:#242421;box-shadow:inset 0 0 0 1px #242421}
+#choices button[aria-pressed=true]:after{content:'✓';position:absolute;right:12px;top:12px;background:#242421;color:white;border-radius:100%;width:24px;line-height:24px}
+#choices strong{font-size:17px}
+#choices span,#toneName{color:#68645f;font-size:14px}
+.sample{width:100%;height:clamp(200px,32vh,310px);display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.sample canvas{height:83%;width:auto;max-width:89%;object-fit:contain;filter:drop-shadow(2px 6px 5px #3d342624);transform:rotate(-5deg)}
+.sample canvas+canvas{transform:rotate(6deg);margin-left:4%}
+#choices button:last-child canvas{transform:rotate(-7deg)}
+#swatches{display:flex;justify-content:center;gap:17px;margin:10px 0 14px}
+#swatches button{width:34px;height:34px;min-height:0;border:1px solid #0001}
+#swatches [aria-pressed=true]{outline:1.5px solid;outline-offset:4px}
+#continue{width:250px;height:54px;margin-top:22px;font-size:16px}
+#continue span{font-size:21px;margin-left:10px}
+#frameName{display:flex;margin:0 auto 8px;min-height:32px;font-size:14px}
+#frameName:before{content:'';width:14px;height:14px;border-radius:50%;background:var(--swatch);border:1px solid #0001}
+#frameName:enabled:after{content:'⌄'}
+body:not(.complete) #stage{aspect-ratio:var(--ratio,1.5);object-fit:cover}
+body:not(.complete):is([data-layout="1"],[data-layout="2"]) .screen{width:min(100%,max(310px,calc((100svh - 310px)*.74)));margin:auto}
+body:not(.complete):is([data-layout="1"],[data-layout="2"]) main{max-width:600px}
+.complete .screen{background:none;overflow:visible;align-self:center}
+.complete .screen>:not(#results){display:none}
+.complete #results:not([hidden]){display:flex;position:static;justify-content:center}
+.complete #results canvas{height:auto;width:auto;max-height:63svh;max-width:100%;box-shadow:0 4px 20px #28201626}
+#targets button{min-width:0;padding:0 3px!important}
+#changeFrame{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:720px){
+ #choices{gap:6px;margin:24px auto}
+ #choices button{padding:8px 3px 15px;border-radius:10px}
+ #choices strong{font-size:14px}
+ #choices span{font-size:12px}
+ .sample{height:39vw}
+ .sample canvas{max-width:82%}
+ #choices button:first-child canvas{max-width:40%}
+ #choices button[aria-pressed=true]:after{right:5px;top:5px;width:18px;line-height:18px;font-size:11px}
+ #picker h1{font-size:23px}
+ .choosing #picker{margin-top:9vh}
+ .complete #results canvas{max-height:40svh}
+ body:not(.complete) main{margin-top:12px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ body:not(.complete) main{flex-wrap:wrap;margin-top:0;gap:4px 18px}
+ #frameName{width:100%;margin:0}
+ body:not(.complete) .screen{max-width:calc((100svh - 104px)*1.5)}
+ body:not(.complete):is([data-layout="1"],[data-layout="2"]) .screen{max-width:calc((100svh - 104px)*.74)}
+}
+
