@@ -16,10 +16,6 @@ function toast(s){clearTimeout(toastId);$('#toast').textContent=s;toastId=setTim
 const dlg=$('dialog')
 function modal(title,body){$('h2').textContent=title;$('article').innerHTML=body;dlg.showModal()}
 $('#close').onclick=()=>dlg.close()
-$('#help').onclick=()=>modal('Picmate 사용법',`<p>① 프레임과 색상을 고른 뒤 카메라를 켜거나 사진을 프레임에 맞게 최대 6장 불러오세요. 아무것도 선택하지 않으면 기본 배경으로 시험 촬영해요. 타이머를 누르면 각 컷의 대기 시간이 바뀌어요.</p>
-<p>② 혼자 촬영 후 나중에 같이 찍기를 눌러 링크를 보내세요. 동시에 찍으려면 실시간 초대 → 초대 링크 복사를 눌러 친구에게 보내세요. 친구가 링크를 열면 같은 방에 들어와요.</p>
-<p>③ 방장은 왼쪽에 배경을 지운 모습으로, 친구는 배경과 함께 화면 전체에 나와요. 친구는 화면 오른쪽에 서 주세요.</p>
-<p>④ 한 명만 촬영 버튼을 누르면 선택한 프레임에 맞춰 네 번 또는 여섯 번 찍어요. 촬영 후 전체 또는 원하는 컷을 골라 보정하고 저장하세요.</p>카메라 영상과 선택한 사진은 상대와 공유돼요. 마이크는 직접 켤 때만 전송돼요. 방장은 촬영 후 배경과 인물 위치를 조절할 수 있어요. 보정 결과는 각자 저장해요.`)
 let invitation=null,otherLoading=false
 let shots=[],seconds=3,running=false,runId=0,date
 function resetDate(){date=new Date().toLocaleDateString('sv-SE').replaceAll('-','.')}
@@ -31,7 +27,7 @@ const formats=[
 ]
 const paperColors=['#fffdfa','#efb3b0','#99c4dc','#c7b9d7','#353537','#a3a3a5']
 const colorNames=['아이보리','로즈','스카이','라벤더','블랙','그레이']
-const defaultTint=5
+const defaultTint=0
 let format=0,tint=defaultTint,total=4,draft=0,shade=defaultTint
 const splitOffset=()=>format?155:300
 const takeText=()=>total===6?'여섯 컷 촬영':'네 컷 촬영'
@@ -348,7 +344,6 @@ function statusUI(){
  document.body.classList.toggle('paired',!!conn)
  document.body.classList.toggle('uploaded',!!photos.length)
  $('#import').textContent=photos.length?'사진 지우기':'사진 불러오기'
- label('#invite',conn?'함께 촬영 중':room?'방 정보':'실시간 초대')
  $('#badge').textContent=invitation?'이어 찍기':conn?'친구와 연결됨':stream?'카메라 켜짐':photos.length?'사진 '+photos.length+'장':'시험 촬영'
 }
 function send(type,data=null){
@@ -589,11 +584,6 @@ function openRoom(code){
  client.on('connection',link=>{if(!guest&&!conn&&id===session)bind(link,id);else link.close()})
  },guest?400:0)
 }
-$('#invite').onclick=()=>{
- if(document.body.classList.contains('choosing'))selectFrame(draft,shade)
- if(room){showRoom();return}
- openRoom()
-}
 const inviteCode=location.hash.match(/^#room=([A-F0-9]{32})$/)
 
 window.addEventListener('pagehide',()=>{leave();cameraOff()})
@@ -785,7 +775,7 @@ async function loadInvitation(match){
  selectFrame(pack.format,pack.tint)
  placement.x=Math.abs(placement.x)
  document.body.classList.add('joining')
- $('#invite').hidden=true;$('#frameName').disabled=true;$('#changeFrame').hidden=true
+ $('#frameName').disabled=true;$('#changeFrame').hidden=true
  dlg.close();statusUI()
  modal('친구와 이어 찍기','<p>친구가 먼저 찍은 '+total+'장에 맞춰 포즈를 취해 주세요. 배경은 자동으로 지워지고 내 모습은 오른쪽에 배치돼요. 촬영 결과는 내 기기에만 저장돼요.</p><button class="dark" id="joinNow">이어 찍기</button>')
  $('#joinNow').onclick=()=>dlg.close()
