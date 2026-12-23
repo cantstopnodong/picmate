@@ -160,7 +160,7 @@ function addShot(url){
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 let preparing=false
 function readyUI(){
- const loading=!invitation&&!!stream&&!guest&&mode==='인물 자동 인식'&&!maskReady
+ const loading=(!!stream||!!(invitation&&photos.length))&&!guest&&mode==='인물 자동 인식'&&!maskReady
  if(preparing!==loading){preparing=loading;send('loading',loading)}
  const blocked=loading||(guest&&otherLoading)
  if(shots.length===total)return
@@ -214,11 +214,11 @@ async function start(){
  const snap=await countdown(at,id)
  if(id!==runId)return
  frozen=true
- if(!invitation&&snap&&!photos.length&&mode==='인물 자동 인식'){
+ if(snap&&(invitation||!photos.length)&&mode==='인물 자동 인식'){
  while(busy&&id===runId)await wait(10)
  if(id!==runId)return
  await segment(snap)
- }else if(!invitation&&snap&&!photos.length&&mode!=='원본 영상')chroma(snap)
+ }else if(snap&&(invitation||!photos.length)&&mode!=='원본 영상')chroma(snap)
  if(id!==runId)return
  const bytes=await Promise.race([partner,wait(8000).then(()=>undefined)])
  if(id!==runId)return
@@ -226,23 +226,21 @@ async function start(){
  const back=bytes?await createImageBitmap(new Blob([bytes],{type:'image/jpeg'})):null
  if(id!==runId){back?.close();return}
  const out=makeCanvas(),c=out.getContext('2d')
- if(invitation)together(c,snap,isFlipped())
- else{
- if(back){cover(c,back);back.close()}
+ if(invitation)drawPartner(c)
+ else if(back){cover(c,back);back.close()}
  else drawStudio(c)
- if(snap&&!photos.length&&maskReady){
+ if(snap&&(invitation||!photos.length)&&maskReady){
  const base=makeCanvas(),mask=makeCanvas(960,640)
  base.getContext('2d').drawImage(out,0,0)
  mask.getContext('2d').drawImage(cut,0,0)
- layers[shots.length]={raw:snap,base,mask,paired:!!back}
+ layers[shots.length]={raw:snap,base,mask,flip:isFlipped(),paired:!!back||!!invitation}
  }
  if(snap){
- if(photos.length||mode==='원본 영상'){
+ if((photos.length&&!invitation)||mode==='원본 영상'){
  if(back){c.beginPath();c.rect(side===2?600:0,0,600,800);c.clip();c.translate(side===2?splitOffset():-splitOffset(),0)}
  cover(c,snap,isFlipped())
  }else if(maskReady){person(c)}
  else{action('stop');return}
- }
  }
  const shot=out.toDataURL('image/jpeg',.95)
  frozen=false;awaiting=null
@@ -263,6 +261,7 @@ let photos=[],photoFlip=false
 const currentSource=()=>stream&&video.readyState>=2?video:photos.length?photos[shots.length%photos.length]:null
 const isFlipped=()=>photos.length?photoFlip:mirrored
 function clearPhotos(){
+ if(invitation){epoch++;maskReady=false;lastPhoto=null}
  photos=[];photoFlip=false;statusUI()
 }
 $('#import').onclick=()=>{
@@ -285,6 +284,7 @@ $('#files').onchange=async e=>{
  }finally{URL.revokeObjectURL(url)}
  }
  if(running||stream||shots.length===total)return
+ if(invitation){epoch++;maskReady=false;lastPhoto=null}
  photos=selected;photoFlip=false;statusUI()
  toast('사진 '+photos.length+'장을 순서대로 사용해요.'+(conn?' 친구와 공유돼요.':''))
  }catch{toast('사진을 열 수 없어요. JPG나 PNG로 다시 선택해 주세요.')}
@@ -306,7 +306,7 @@ $('#cam').onclick=async()=>{
  $('#cam').disabled=true
  try{
  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:1280},height:{ideal:854},facingMode:'user'}})
- video.srcObject=stream;await video.play();photos=[];stream.getVideoTracks()[0].onended=cameraOff;statusUI()
+ video.srcObject=stream;await video.play();if(invitation){epoch++;maskReady=false;lastPhoto=null}photos=[];stream.getVideoTracks()[0].onended=cameraOff;statusUI()
  }catch{cameraOff();toast('카메라 없이도 촬영 버튼을 누르거나 사진을 불러올 수 있어요.')}
  finally{$('#cam').disabled=false}
 }
@@ -322,11 +322,11 @@ async function segment(input=video){
  if(version!==epoch)return
  cc.clearRect(0,0,960,640);cover(cc,r.segmentationMask)
  cc.globalCompositeOperation='source-in';cover(cc,r.image);cc.globalCompositeOperation='source-over'
- if(!maskReady){maskReady=true;readyUI()}
+ lastPhoto=input;if(!maskReady){maskReady=true;readyUI()}
  })
  await model.send({image:input})
  }catch{
- if(version===epoch){cameraOff();toast('자동 인식 로딩 실패 · 로컬 서버에서 열거나 배경 설정에서 색상 키를 선택해 주세요.')}
+ if(version===epoch){if(invitation)clearPhotos();cameraOff();toast('인물 인식에 실패했어요. 다시 시도해 주세요.')}
  model=null
  }finally{busy=false}
 }
@@ -361,7 +361,7 @@ function person(c){
  c.translate(600+placement.x,400+placement.y)
  c.scale(placement.zoom,placement.zoom)
  c.translate(-600,-400)
- cover(c,cut,mirrored)
+ cover(c,cut,isFlipped())
  c.restore()
 }
 function mute(){
@@ -460,7 +460,14 @@ function transmit(){
 function render(){
  if(frozen||shots.length===total)return
  const live=currentSource()
- if(invitation){together(ctx,live,isFlipped());return}
+ if(invitation){
+ drawPartner(ctx)
+ if(live){
+ if(!photos.length||lastPhoto!==live)segment(live)
+ if(maskReady&&(!photos.length||lastPhoto===live))person(ctx)
+ }
+ return
+ }
  const preview=streaming()?(guest||call.present?call.video:null):remote
  if(guest){
  if(preview)cover(ctx,preview)
@@ -673,7 +680,7 @@ function paint(canvas,i,transparent=false){
  if(!transparent)c.drawImage(l.base,0,0)
  if(e.key==='raw'){
  if(l.paired){c.beginPath();c.rect(e.x>0?600:0,0,600,800);c.clip();c.translate(e.x>0?splitOffset():-splitOffset(),0)}
- cover(c,l.raw,true,1200,800)
+ cover(c,l.raw,l.flip,1200,800)
  }else{
  let mask=l.mask
  if(e.key!=='auto'){
@@ -682,7 +689,7 @@ function paint(canvas,i,transparent=false){
  chroma(l.raw,mask.getContext('2d'),method)
  }
  c.translate(600+e.x,400+e.y);c.scale(e.zoom/100,e.zoom/100);c.translate(-600,-400)
- cover(c,mask,true,1200,800)
+ cover(c,mask,l.flip,1200,800)
  }
  }else c.drawImage(originals[i],0,0,1200,800)
  c.restore()
@@ -703,16 +710,10 @@ const published='https://cantstopnodong.github.io/picmate/'
 const encodeKey=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
 const laterPattern=/^#join=(\d{13}-[a-f0-9-]{36})\.([\w-]{43})$/
 let latest=''
-function together(c,source,flip){
- const {image,split}=invitation[shots.length]
+let lastPhoto=null
+function drawPartner(c){
  drawStudio(c)
- if(source){
- c.save()
- if(split){c.beginPath();c.rect(600,0,600,800);c.clip();c.translate(splitOffset(),0)}
- cover(c,source,flip)
- c.restore()
- }
- c.drawImage(image,0,0,1200,800)
+ c.drawImage(invitation[shots.length].image,0,0,1200,800)
 }
 function shareFrame(i,width){
  const canvas=makeCanvas(width,width*2/3),c=canvas.getContext('2d')
@@ -782,10 +783,11 @@ async function loadInvitation(match){
  return {image,split:!!f.split}
  }))
  selectFrame(pack.format,pack.tint)
+ placement.x=Math.abs(placement.x)
  document.body.classList.add('joining')
  $('#invite').hidden=true;$('#frameName').disabled=true;$('#changeFrame').hidden=true
  dlg.close();statusUI()
- modal('친구와 이어 찍기','<p>친구가 먼저 찍은 '+total+'장에 맞춰 화면 오른쪽에서 포즈를 취해 주세요. 촬영 결과는 내 기기에만 저장돼요.</p><button class="dark" id="joinNow">이어 찍기</button>')
+ modal('친구와 이어 찍기','<p>친구가 먼저 찍은 '+total+'장에 맞춰 포즈를 취해 주세요. 배경은 자동으로 지워지고 내 모습은 오른쪽에 배치돼요. 촬영 결과는 내 기기에만 저장돼요.</p><button class="dark" id="joinNow">이어 찍기</button>')
  $('#joinNow').onclick=()=>dlg.close()
  }catch{invalidLink()}
 }
