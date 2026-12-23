@@ -19,7 +19,7 @@ $('#close').onclick=()=>dlg.close()
 $('#help').onclick=()=>modal('우리 둘의 네 컷',`<p>① 카메라를 켜거나 사진을 1~4장 불러오세요. 아무것도 선택하지 않으면 기본 배경으로 시험 촬영해요. 타이머를 누르면 각 컷의 대기 시간이 바뀌어요.</p>
 <p>② 친구 초대 → 초대 링크 복사를 눌러 친구에게 보내세요. 친구가 링크를 열면 같은 방에 들어와요.</p>
 <p>③ 방장은 왼쪽에 배경을 지운 모습으로, 친구는 배경과 함께 화면 전체에 나와요. 친구는 화면 오른쪽에 서 주세요.</p>
-<p>④ 한 명만 네 컷 촬영을 누르면 자동으로 네 번 찍어요. 촬영 후 사진 저장을 누르세요.</p>카메라 영상과 선택한 사진은 상대와 공유돼요. 마이크는 직접 켤 때만 전송돼요. 방장은 인물을 드래그하고 배경 설정에서 크기를 조절할 수 있어요.`)
+<p>④ 한 명만 네 컷 촬영을 누르면 자동으로 네 번 찍어요. 촬영 후 전체 또는 원하는 컷을 골라 보정하고 저장하세요.</p>카메라 영상과 선택한 사진은 상대와 공유돼요. 마이크는 직접 켤 때만 전송돼요. 방장은 촬영 후 배경과 인물 위치를 조절할 수 있어요. 보정 결과는 각자 저장해요.`)
 let otherLoading=false
 let shots=[],seconds=3,running=false,runId=0,date
 function resetDate(){date=new Date().toLocaleDateString('sv-SE').replaceAll('-','.')}
@@ -28,8 +28,8 @@ function refresh(){
  const complete=shots.length===4
  const grid=$('#results')
  grid.hidden=!complete
- grid.replaceChildren()
- if(complete)shots.forEach((src,i)=>{const im=new Image();im.src=src;im.alt=(i+1)+'번째 사진';grid.append(im)})
+ if(!complete){grid.replaceChildren();$('#shoot').disabled=false}
+ else if(!document.body.classList.contains('complete'))openEditor()
  document.body.classList.toggle('complete',complete)
  const cam=$('#cam')
  if(complete)$('.controls>div').append(cam)
@@ -39,15 +39,15 @@ function refresh(){
  $('#save').disabled=shots.length!==4
  label('#shoot',running?'촬영 중지':shots.length===4?'사진 저장':'네 컷 촬영')
  $('#timer').disabled=running
- if(otherLoading)readyUI()
+ if(otherLoading&&!complete)readyUI()
 }
 refresh()
 async function save(){
  const out=makeCanvas(1360,3760),c=out.getContext('2d')
  c.fillStyle='#faf9f6';c.fillRect(0,0,out.width,out.height)
- const images=[...document.querySelectorAll('#results img')]
- await Promise.all(images.map(i=>i.decode()))
- images.forEach((im,i)=>c.drawImage(im,80,80+i*860,1200,800))
+ if(originals.length!==4)return
+ const frame=makeCanvas()
+ for(let i=0;i<4;i++){paint(frame,i);c.drawImage(frame,80,80+i*860)}
  c.fillStyle='#242320';c.font='italic 116px Georgia';c.fillText('Picmate',80,3650)
  c.font='48px monospace';c.textAlign='right';c.fillText(date,1280,3650)
  out.toBlob(blob=>{const a=document.createElement('a');a.download='Picmate-'+date+'.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)})
@@ -57,7 +57,7 @@ function setTime(t){seconds=t;label('#timer',t+'초')}
 $('#timer').onclick=()=>{setTime(({3:5,5:10,10:1,1:3})[seconds]);send('timer',seconds)}
 function stop(clear){
  running=false;runId++;frozen=false;awaiting=null;$('#count').textContent=''
- if(clear){shots=[];resetDate()}
+ if(clear){layers.length=0;originals=[];shots=[];resetDate()}
  refresh()
 }
 function addShot(url){
@@ -71,6 +71,7 @@ function readyUI(){
  const loading=!!stream&&!guest&&mode==='인물 자동 인식'&&!maskReady
  if(preparing!==loading){preparing=loading;send('loading',loading)}
  const blocked=loading||(guest&&otherLoading)
+ if(shots.length===4)return
  $('#shoot').disabled=blocked&&!running&&shots.length<4
  if($('#shoot').disabled)label('#shoot','배경 준비 중…')
  else if(!running&&shots.length<4)label('#shoot','네 컷 촬영')
@@ -135,6 +136,12 @@ async function start(){
  const out=makeCanvas(),c=out.getContext('2d')
  if(back){cover(c,back);back.close()}
  else drawStudio(c)
+ if(snap&&!photos.length&&maskReady){
+ const base=makeCanvas(),mask=makeCanvas(960,640)
+ base.getContext('2d').drawImage(out,0,0)
+ mask.getContext('2d').drawImage(cut,0,0)
+ layers[shots.length]={raw:snap,base,mask,paired:!!back}
+ }
  if(snap){
  if(photos.length||mode==='원본 영상'){
  if(back){c.beginPath();c.rect(side===2?600:0,0,600,800);c.clip();c.translate(side===2?300:-300,0)}
@@ -208,14 +215,6 @@ $('#cam').onclick=async()=>{
  }catch{cameraOff();toast('카메라 없이도 네 컷 촬영을 누르거나 사진을 불러올 수 있어요.')}
  finally{$('#cam').disabled=false}
 }
-$('#flip').onclick=()=>{if(photos.length)photoFlip=!photoFlip;else mirrored=!mirrored;statusUI()}
-$('#bg').onclick=()=>{
- modal('내 배경 설정',`<label>배경 제거 방식<select id="method"><option>인물 자동 인식</option><option>초록색 크로마키</option><option>파란색 크로마키</option><option>원본 영상</option></select></label>
- <label>내 위치<select id="side"><option>왼쪽</option><option>가운데</option><option>오른쪽</option></select></label>
- <label>인물 크기<input id="zoom" type="range" min="0.5" max="2" step="0.05" value="${placement.zoom}"></label><p>인물을 드래그해 위치를 조절하세요. 자동 인식은 녹색 천 없이 사용할 수 있어요. 원본 영상은 친구와 나란히 표시돼요.</p><button class="dark" id="apply">적용</button>`)
- $('#method').value=mode;$('#side').selectedIndex=side
- $('#apply').onclick=()=>{mode=$('#method').value;if(side!==$('#side').selectedIndex){side=$('#side').selectedIndex;placement.x=[-245,0,245][side];placement.y=0}placement.zoom=Number($('#zoom').value);maskReady=false;epoch++;dlg.close();statusUI()}
-}
 async function segment(input=video){
  if(busy)return
  busy=true;const version=epoch
@@ -236,15 +235,15 @@ async function segment(input=video){
  model=null
  }finally{busy=false}
 }
-function chroma(input=video){
- cover(cc,input)
- let frame=cc.getImageData(0,0,960,640),d=frame.data,a=mode.startsWith('초록')?1:2
+function chroma(input=video,context=cc,method=mode){
+ cover(context,input)
+ let frame=context.getImageData(0,0,960,640),d=frame.data,a=method.startsWith('초록')?1:2
  for(let i=0;i<d.length;i+=4){
  const other=Math.max(d[i],d[i+3-a]),diff=d[i+a]-other
  d[i+3]=255-(diff-22)*6
  if(diff>22)d[i+a]=other+22
  }
- cc.putImageData(frame,0,0);maskReady=true
+ context.putImageData(frame,0,0);if(context===cc)maskReady=true
 }
 let guest=false,conn,peer,room='',remote=null,transport,session=0,connecting=false,lastFrame=0,pending=false
 function statusUI(){
@@ -254,9 +253,6 @@ function statusUI(){
  document.body.classList.toggle('paired',!!conn)
  document.body.classList.toggle('uploaded',!!photos.length)
  $('#import').textContent=photos.length?'사진 지우기':'사진 불러오기'
- $('#flip').classList.toggle('on',photos.length?photoFlip:!mirrored)
- $('#bg').disabled=guest||!!photos.length
- label('#bg',guest||photos.length?'배경 유지':mode==='원본 영상'?'원본':mode==='인물 자동 인식'?'배경 제거':'크로마키')
  label('#invite',conn?'함께 촬영 중':room?'방 정보':'친구 초대')
  $('#badge').textContent=conn?'친구와 연결됨':stream?'카메라 켜짐':photos.length?'사진 '+photos.length+'장':'시험 촬영'
 }
@@ -273,18 +269,6 @@ function person(c){
  cover(c,cut,mirrored)
  c.restore()
 }
-stage.onpointerdown=e=>{
- if(!stream||guest||mode==='원본 영상'||running)return
- stage.setPointerCapture(e.pointerId)
- drag={x:e.clientX,y:e.clientY,...{origin:{...placement}}}
-}
-stage.onpointermove=e=>{
- if(!drag)return
- const k=1200/stage.clientWidth
- placement.x=Math.max(-550,Math.min(550,drag.origin.x+(e.clientX-drag.x)*k))
- placement.y=Math.max(-360,Math.min(360,drag.origin.y+(e.clientY-drag.y)*k))
-}
-stage.onlostpointercapture=()=>drag=null
 function mute(){
  mic?.stop();mic=null
  $('#mic').textContent='마이크 켜기'
@@ -514,6 +498,99 @@ window.addEventListener('pagehide',()=>{leave();cameraOff()})
 
 
 
+
+
+
+
+
+
+const layers=[]
+let originals=[],editFrame,editTarget=-1
+const defaults=()=>({light:0,contrast:0,sat:0,warm:0,mono:false,flip:false,x:-245,y:0,zoom:100,key:'auto'})
+let edits=[]
+const sliders={light:'밝기',contrast:'대비',sat:'채도',warm:'온도',x:'좌우 위치',y:'상하 위치',zoom:'인물 크기'}
+function editorSetup(){
+ const editor=$('#editor')
+ for(const [name,title] of Object.entries(sliders)){
+ const [min,max]=({x:[-550,550],y:[-350,350],zoom:[50,200]})[name]||[-60,60]
+ const row=document.createElement('label')
+ row.innerHTML=title+'<input id="'+name+'" type="range" min="'+min+'" max="'+max+'"><output></output>'
+ editor.querySelector(['x','y','zoom'].includes(name)?'#position':'#tone').append(row)
+ row.querySelector('input').oninput=e=>updateEdit(name,+e.target.value)
+ }
+ for(let i=-1;i<4;i++){
+ const b=document.createElement('button');b.textContent=i<0?'전체':(i+1)+'컷'
+ b.onclick=()=>{editTarget=i;syncEditor()}
+ $('#targets').append(b)
+ }
+ for(const key of ['mono','flip'])$('#'+key).onclick=()=>updateEdit(key,!edits[Math.max(editTarget,0)][key])
+ $('#key').onchange=e=>updateEdit('key',e.target.value)
+ $('#restore').onclick=()=>{edits=edits.map((v,i)=>editTarget<0||editTarget===i?defaults():v);syncEditor();preview()}
+}
+function updateEdit(key,value){
+ edits.forEach((e,i)=>{if(editTarget<0||editTarget===i)e[key]=value})
+ syncEditor();cancelAnimationFrame(editFrame);editFrame=requestAnimationFrame(preview)
+}
+function syncEditor(){
+ const e=edits[Math.max(editTarget,0)]
+ for(const k of Object.keys(sliders)){
+ const input=$('#'+k);input.value=e[k];input.nextElementSibling.value=e[k]+(k==='zoom'?'%':'')
+ }
+ for(const k of ['mono','flip'])$('#'+k).setAttribute('aria-pressed',String(e[k]))
+ $('#key').value=e.key
+ $('#compose').hidden=!(editTarget<0?layers.some(l=>l?.mask):layers[editTarget]?.mask)
+ Array.from($('#targets').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===editTarget+1)))
+ Array.from($('#results').children).forEach((el,i)=>el.classList.toggle('picked',editTarget===i))
+}
+async function openEditor(){
+ const group=shots
+ editTarget=-1;edits=shots.map(defaults);originals=[]
+ $('#shoot').disabled=true
+ const images=await Promise.all(group.map(async src=>{const im=new Image();im.src=src;await im.decode();return im}))
+ if(group!==shots)return
+ originals=images
+ $('#results').replaceChildren(...images.map((im,i)=>{
+ const tile=makeCanvas(540,360);tile.onclick=()=>{editTarget=i;syncEditor()};return tile
+ }))
+ syncEditor();preview();$('#shoot').disabled=false
+}
+function preview(){
+ if(originals.length!==4||shots.length!==4)return
+ Array.from($('#results').children).forEach((canvas,i)=>paint(canvas,i))
+}
+function paint(canvas,i){
+ const e=edits[i],l=layers[i],c=canvas.getContext('2d',{willReadFrequently:true})
+ c.save();c.scale(canvas.width/1200,canvas.height/800)
+ if(e.flip){c.translate(1200,0);c.scale(-1,1)}
+ if(l?.mask&&(e.key!=='auto'||e.x!==-245||e.y!==0||e.zoom!==100)){
+ c.drawImage(l.base,0,0)
+ if(e.key==='raw'){
+ if(l.paired){c.beginPath();c.rect(e.x>0?600:0,0,600,800);c.clip();c.translate(e.x>0?300:-300,0)}
+ cover(c,l.raw,true,1200,800)
+ }else{
+ let mask=l.mask
+ if(e.key!=='auto'){
+ mask=makeCanvas(960,640)
+ const method=e.key==='green'?'초록색 크로마키':'파란색 크로마키'
+ chroma(l.raw,mask.getContext('2d'),method)
+ }
+ c.translate(600+e.x,400+e.y);c.scale(e.zoom/100,e.zoom/100);c.translate(-600,-400)
+ cover(c,mask,true,1200,800)
+ }
+ }else c.drawImage(originals[i],0,0,1200,800)
+ c.restore()
+ if(!(e.light||e.contrast||e.sat||e.warm||e.mono))return
+ const frame=c.getImageData(0,0,canvas.width,canvas.height),p=frame.data
+ const contrast=1+e.contrast/100,saturation=e.mono?0:1+e.sat/100,offset=128*(1-contrast)+e.light*1.6,warmth=e.mono?0:e.warm*.65
+ for(let j=0;j<p.length;j+=4){
+ const gray=.299*p[j]+.587*p[j+1]+.114*p[j+2],base=gray*(1-saturation)*contrast+offset
+ p[j]=base+p[j]*saturation*contrast+warmth
+ p[j+1]=base+p[j+1]*saturation*contrast
+ p[j+2]=base+p[j+2]*saturation*contrast-warmth
+ }
+ c.putImageData(frame,0,0)
+}
+editorSetup()
 
 
 

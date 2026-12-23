@@ -14,10 +14,19 @@
 <button id="import">사진 불러오기</button>
 <input id="files" type="file" accept="image/*" multiple hidden>
 <div id="results" hidden></div></div>
+<section id="editor">
+<div class="editTitle"><strong>사진 보정</strong><button id="restore">원래대로</button></div>
+<div id="targets"></div>
+<div id="tone"></div>
+<div class="options"><button id="mono">흑백</button><button id="flip">좌우 반전</button></div>
+<details id="compose"><summary>배경과 인물 위치</summary>
+<select id="key" aria-label="배경 제거 방식"><option value="auto">인물 자동 인식</option><option value="raw">원본 배경</option><option value="green">초록색 크로마키</option><option value="blue">파란색 크로마키</option></select>
+<div id="position"></div></details>
+</section>
 <div class="controls">
-<div><button id="bg" data-i="magic">배경 제거</button><button id="flip" data-i="flip" aria-label="좌우 반전" title="좌우 반전"></button></div>
+<div><button id="timer" data-i="time">3초</button></div>
 <button id="shoot" data-i="camera">네 컷 촬영</button>
-<div><button id="timer" data-i="time">3초</button><button id="reset" data-i="reset" aria-label="다시 찍기" title="다시 찍기"></button><button id="save" data-i="save" title="사진 저장" aria-label="사진 저장" disabled></button></div>
+<div><button id="reset" data-i="reset" aria-label="다시 찍기" title="다시 찍기"></button><button id="save" data-i="save" title="사진 저장" aria-label="사진 저장" disabled></button></div>
 </div>
 </main>
 <dialog><button id="close" aria-label="닫기">×</button><h2></h2><article></article></dialog>
@@ -25,6 +34,8 @@
 <video muted playsinline autoplay hidden></video>
 <script src="vendor/peerjs.min.js"></script><script src="vendor/selfie_segmentation.js"></script><script src="art.js"></script><script src="app.js"></script>
 </html>
+
+
 
 
 
