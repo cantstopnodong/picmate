@@ -1,5 +1,6 @@
 const $=s=>document.querySelector(s), stage=$('#stage'),ctx=stage.getContext('2d'),video=$('video')
 const icons={
+ back:'M20 12H4m7-7-7 7 7 7',
  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3l-1 1v1M12 17h.01',
  people:'M15 21v-2q0-5-7-5t-7 5v2M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M19 7v8m-4-4h8',
  video:'M4 5h10q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2M16 10l6-4v12l-6-4',
@@ -9,7 +10,13 @@ const icons={
  camera:'M3 6h4l2-3h6l2 3h4q2 0 2 2v11q0 2-2 2H3q-2 0-2-2V8q0-2 2-2M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
  reset:'M3 4v6h6M3 10a9 9 0 1 1 1 7',
  save:'M12 2v13m-5-5 5 5 5-5M3 15v5q0 2 2 2h14q2 0 2-2v-5'}
-function label(id,str){let el=$(id);el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><path d="'+icons[el.dataset.i]+'"/></svg>'+str}
+function label(id,str){let el=$(id)
+ if(id==='#shoot'){
+ el.setAttribute('aria-label',str)
+ el.textContent=str==='사진 저장'?str:''
+ return
+ }
+ el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><path d="'+icons[el.dataset.i]+'"/></svg>'+str}
 document.querySelectorAll('[data-i]').forEach(e=>label('#'+e.id,e.innerHTML))
 let toastId
 function toast(s){clearTimeout(toastId);$('#toast').textContent=s;toastId=setTimeout(()=>$('#toast').textContent='',4000)}
@@ -90,9 +97,6 @@ function selectFrame(index,color){
  format=index;tint=color;total=formats[index].n
  document.body.classList.remove('choosing')
  document.body.dataset.layout=index
- $('#frameName').textContent=formats[index].name+' · '+colorNames[color]
- $('#frameName').style.setProperty('--swatch',paperColors[color])
- $('#frameName').disabled=guest
  $('#changeFrame').hidden=guest
  $('#stage').style.setProperty('--ratio',formats[index].cw/formats[index].ch)
  placement.x=index?-145:-245
@@ -111,7 +115,6 @@ paperColors.forEach((color,i)=>{
  $('#swatches').append(b)
 })
 $('#continue').onclick=()=>selectFrame(draft,shade)
-$('#frameName').onclick=()=>{if(!shots.length&&!running&&!guest)picker()}
 $('#changeFrame').onclick=()=>{if(!guest&&confirm('현재 사진을 지우고 프레임을 다시 고를까요?')){action('reset');picker()}}
 
 
@@ -131,7 +134,6 @@ function refresh(){
  $('#save').disabled=shots.length!==total
  label('#shoot',running?'촬영 중지':shots.length===total?'사진 저장':takeText())
  $('#timer').disabled=running
- $('#frameName').disabled=!!invitation||!!shots.length||running||document.body.classList.contains('paired')&&guest
  if(otherLoading&&!complete)readyUI()
 }
 refresh()
@@ -190,7 +192,6 @@ async function guestCapture({at,key}){
 }
 async function start(){
  if(document.body.classList.contains("choosing")||running||shots.length>=total||preparing)return
- if(!invitation&&!stream&&!photos.length&&!conn)toast("기본 배경으로 시험 촬영합니다.")
  running=true;const id=++runId
  refresh();send('start')
  if(conn){
@@ -251,6 +252,13 @@ function action(cmd){
 }
 $('#shoot').onclick=()=>running?action('stop'):shots.length===total?save():action('start')
 $('#reset').onclick=()=>action('reset')
+$('#back').onclick=()=>{
+ if((shots.length||running)&&!confirm('촬영을 중단하고 프레임 선택으로 돌아갈까요? 지금까지 찍은 사진은 지워져요.'))return
+ if(invitation||conn||room){location.replace(location.pathname+location.search);return}
+ stop(true)
+ cameraOff()
+ picker()
+}
 
 let stream,mirrored=true,mode='인물 자동 인식',model,maskReady=false,busy=false,epoch=0,side=0
 let photos=[],photoFlip=false
@@ -344,7 +352,7 @@ function statusUI(){
  document.body.classList.toggle('paired',!!conn)
  document.body.classList.toggle('uploaded',!!photos.length)
  $('#import').textContent=photos.length?'사진 지우기':'사진 불러오기'
- $('#badge').textContent=invitation?'이어 찍기':conn?'친구와 연결됨':stream?'카메라 켜짐':photos.length?'사진 '+photos.length+'장':'시험 촬영'
+ $('#badge').textContent=invitation?'이어 찍기':conn?'친구와 연결됨':stream?'카메라 켜짐':photos.length?'사진 '+photos.length+'장':''
 }
 function send(type,data=null){
  if(conn?.open)conn.send({type,data})
@@ -775,7 +783,7 @@ async function loadInvitation(match){
  selectFrame(pack.format,pack.tint)
  placement.x=Math.abs(placement.x)
  document.body.classList.add('joining')
- $('#frameName').disabled=true;$('#changeFrame').hidden=true
+ $('#changeFrame').hidden=true
  dlg.close();statusUI()
  modal('친구와 이어 찍기','<p>친구가 먼저 찍은 '+total+'장에 맞춰 포즈를 취해 주세요. 배경은 자동으로 지워지고 내 모습은 오른쪽에 배치돼요. 촬영 결과는 내 기기에만 저장돼요.</p><button class="dark" id="joinNow">이어 찍기</button>')
  $('#joinNow').onclick=()=>dlg.close()
