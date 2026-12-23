@@ -40,6 +40,7 @@ function printFrame(index,color,scale,photosReady=false){
  c.fillStyle=paperColors[color];c.fillRect(0,0,f.w,f.h)
  const ink=color===4?'#fffaf3':color===0?'#332e2d':'#423d41'
  function type(str,x,y,size,font='Georgia',tone=ink){
+  if(!photosReady&&str!=='♥')return
  c.fillStyle=tone;c.textAlign='center';c.textBaseline='middle';c.font=size+'px '+font;c.fillText(str,x,y)
  }
  const tile=photosReady?makeCanvas(scale===1?1200:540,scale===1?800:360):null
@@ -75,7 +76,8 @@ function showChoices(){
  formats.forEach((f,i)=>{
  const b=document.createElement('button')
  b.setAttribute('aria-pressed',String(i===draft))
- b.innerHTML='<div class="sample"></div><strong>'+f.name+'</strong><span>'+f.desc+'</span>'
+ b.setAttribute('aria-label',f.name+' '+f.desc)
+ b.innerHTML='<div class="sample"></div>'
  const sample=b.firstChild
  const color=i===draft?shade:defaultTint
  sample.append(printFrame(i,color,.22))
@@ -83,7 +85,6 @@ function showChoices(){
  choice.append(b)
  })
  Array.from($('#swatches').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===shade)))
- $('#toneName').textContent='프레임 색상 · '+colorNames[shade]
 }
 function selectFrame(index,color){
  if(!Number.isInteger(index)||!formats[index]||!Number.isInteger(color)||!paperColors[color]||running||shots.length)return
@@ -106,7 +107,7 @@ function picker(){
 }
 paperColors.forEach((color,i)=>{
  const b=document.createElement('button')
- b.style.setProperty('--paper',color);b.textContent=colorNames[i];b.title=colorNames[i];b.setAttribute('aria-label',colorNames[i])
+ b.style.setProperty('--paper',color);b.setAttribute('aria-label',colorNames[i])
  b.onclick=()=>{shade=i;showChoices()}
  $('#swatches').append(b)
 })

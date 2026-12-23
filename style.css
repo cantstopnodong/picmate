@@ -134,28 +134,23 @@ article input,select{padding:12px;border:1px solid var(--line);border-radius:9px
 
 
 #picker,.choosing main,.complete #frameName{display:none}
-.choosing #picker{display:block;width:min(94%,930px);text-align:center;margin:18px auto 30px}
-#picker h1{font-size:28px;letter-spacing:-1.4px;margin:0 0 10px}
-#picker p{margin:0;color:#706d68;font-size:15px}
-#choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:32px auto}
-#choices button{height:auto;flex-direction:column;border-radius:16px;background:#efede8;border:1px solid transparent;padding:14px 10px 24px;gap:6px;position:relative}
+.choosing #picker{display:block;width:min(92%,840px);text-align:center;margin:18px auto 30px}
+#choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 auto 18px}
+#choices button{height:auto;flex-direction:column;border-radius:16px;background:#efede8;border:1px solid transparent;padding:12px 10px;gap:6px;position:relative}
 #choices button[aria-pressed=true]{border-color:#242421;box-shadow:inset 0 0 0 1px #242421}
 #choices button[aria-pressed=true]:after{content:'✓';position:absolute;right:12px;top:12px;background:#242421;color:white;border-radius:100%;width:24px;line-height:24px}
-#choices strong{font-size:17px}
-#choices span,#toneName{color:#68645f;font-size:14px}
-.sample{width:100%;height:clamp(200px,32vh,310px);display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.sample{width:100%;height:clamp(175px,28vh,270px);display:flex;align-items:center;justify-content:center}
 .sample canvas{height:83%;width:auto;max-width:89%;object-fit:contain;filter:drop-shadow(2px 6px 5px #3d342624);transform:rotate(-5deg)}
 #choices button:last-child canvas{transform:rotate(-7deg)}
-#swatches{display:flex;justify-content:center;gap:clamp(0px,1vw,12px);margin:13px auto 2px}
-#swatches button{display:flex;flex-direction:column;gap:9px;padding:4px 0;width:clamp(44px,14vw,64px);font-size:13px;color:#615d58}
-#swatches button:before{content:'';width:32px;height:32px;background:var(--paper);border:1px solid #0002;border-radius:50%}
+#swatches{display:flex;justify-content:center;gap:clamp(0px,1vw,6px);margin:13px auto 2px}
+#swatches button{display:flex;flex-direction:column;gap:9px;padding:4px 0;width:44px;font-size:13px;color:#615d58}
+#swatches button:before{content:'';width:26px;height:26px;background:var(--paper);border:1px solid #0002;border-radius:50%}
 #swatches button[aria-pressed=true]{color:var(--ink);font-weight:bold}
 #swatches button[aria-pressed=true]:before{outline:1.5px solid var(--ink);outline-offset:3px}
-#swatches button[title="아이보리"]{order:-3}
-#swatches button[title="그레이"]{order:-2}
-#swatches button[title="블랙"]{order:-1}
+#swatches button[aria-label="아이보리"]{order:-3}
+#swatches button[aria-label="그레이"]{order:-2}
+#swatches button[aria-label="블랙"]{order:-1}
 #swatches button:hover{background:none}
-#toneName{color:var(--ink);font-weight:500}
 #continue{width:250px;height:54px;margin-top:22px;font-size:16px}
 #continue span{font-size:21px;margin-left:10px}
 #frameName{display:flex;margin:0 auto 8px;min-height:32px;font-size:14px}
@@ -171,14 +166,11 @@ body:not(.complete):is([data-layout="1"],[data-layout="2"]) main{max-width:600px
 #targets button{min-width:0;padding:0 3px!important}
 #changeFrame{text-decoration:underline;text-underline-offset:4px}
 @media(max-width:720px){
- #choices{gap:6px;margin:24px auto}
- #choices button{padding:8px 3px 15px;border-radius:10px}
- #choices strong{font-size:14px}
- #choices span{font-size:12px}
- .sample{height:39vw}
+ #choices{gap:7px;margin:0 auto 14px}
+ #choices button{padding:7px 3px;border-radius:10px}
+ .sample{height:35vw}
  .sample canvas{max-width:82%}
  #choices button[aria-pressed=true]:after{right:5px;top:5px;width:18px;line-height:18px;font-size:11px}
- #picker h1{font-size:23px}
  .choosing #picker{margin-top:14px}
  .complete #results canvas{max-height:40svh}
  body:not(.complete) main{margin-top:12px}
@@ -193,7 +185,6 @@ body:not(.complete):is([data-layout="1"],[data-layout="2"]) main{max-width:600px
 
 #editor #later{width:100%;margin:10px 0;min-height:48px}
 #editor #later:hover{background:#454541}
-#picker p{line-height:1.6;word-break:keep-all}
 .joining:not(.live) #cam{top:70%}
 .joining:not(.live) #import{top:calc(70% + 27px)}
 .joining.uploaded #cam,.joining.uploaded #import{top:auto}
