@@ -329,6 +329,29 @@ $('#cam').onclick=async()=>{
  }catch{cameraOff();toast('카메라 없이도 촬영 버튼을 누르거나 사진을 불러올 수 있어요.')}
  finally{$('#cam').disabled=false}
 }
+// Feather only coverage, leaving the source image sharp. Replicate border
+// pixels so the bottom of a cropped subject stays opaque.
+const softenMatte=(()=>{
+ const width=960,height=640,row=width*4
+ const horizontal=new Uint16Array(width*height)
+ return pixels=>{
+  for(let y=0;y<height;y++){
+   const start=y*row+3,end=start+row-4
+   for(let x=0,j=start;x<width;x++,j+=4){
+    horizontal[y*width+x]=pixels[Math.max(start,j-8)]+pixels[Math.max(start,j-4)]+pixels[j]+pixels[Math.min(end,j+4)]+pixels[Math.min(end,j+8)]
+   }
+  }
+  for(let y=0;y<height;y++){
+   const a=Math.max(0,y-2)*width,b=Math.max(0,y-1)*width,m=y*width
+   const d=Math.min(height-1,y+1)*width,e=Math.min(height-1,y+2)*width
+   for(let x=0,j=m*4+3;x<width;x++,j+=4){
+    const alpha=(horizontal[a+x]+horizontal[b+x]+horizontal[m+x]+horizontal[d+x]+horizontal[e+x])/25
+    // Favor the inside of the boundary to limit background color spill.
+    pixels[j]=alpha>pixels[j]?pixels[j]+(alpha-pixels[j])*.65:alpha
+   }
+  }
+ }
+})()
 async function segment(input=video){
  if(busy)return
  busy=true;const version=epoch
@@ -340,6 +363,9 @@ async function segment(input=video){
  model.onResults(r=>{
  if(version!==epoch)return
  cc.clearRect(0,0,960,640);cover(cc,r.segmentationMask)
+ const matte=cc.getImageData(0,0,960,640)
+ softenMatte(matte.data)
+ cc.putImageData(matte,0,0)
  cc.globalCompositeOperation='source-in';cover(cc,r.image);cc.globalCompositeOperation='source-over'
  lastPhoto=input;if(!maskReady){maskReady=true;readyUI()}
  })
@@ -357,6 +383,7 @@ function chroma(input=video,context=cc,method=mode){
  d[i+3]=255-(diff-22)*6
  if(diff>22)d[i+a]=other+22
  }
+ softenMatte(d)
  context.putImageData(frame,0,0);if(context===cc)maskReady=true
 }
 let guest=false,conn,peer,room='',remote=null,transport,session=0,connecting=false,lastFrame=0,pending=false
