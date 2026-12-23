@@ -143,7 +143,7 @@ async function save(){
  out.toBlob(blob=>{const a=document.createElement('a');a.download='Picmate-'+date+'.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)})
 }
 $('#save').onclick=save
-function setTime(t){seconds=t;label('#timer',t+'초')}
+function setTime(t){seconds=t;label('#timer',t+'s');$('#timer').setAttribute('aria-label','타이머 '+t+'초')}
 $('#timer').onclick=()=>{setTime(({3:5,5:10,10:1,1:3})[seconds]);send('timer',seconds)}
 function stop(clear){
  running=false;runId++;frozen=false;awaiting=null;$('#count').textContent=''

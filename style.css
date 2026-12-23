@@ -151,8 +151,7 @@ article input,select{padding:12px;border:1px solid var(--line);border-radius:9px
 #swatches button[aria-label="그레이"]{order:-2}
 #swatches button[aria-label="블랙"]{order:-1}
 #swatches button:hover{background:none}
-#continue{width:250px;height:54px;margin-top:22px;font-size:16px}
-#continue span{font-size:21px;margin-left:10px}
+#continue{width:250px;height:54px;margin-top:22px;font:italic 28px Georgia,"Times New Roman",serif;letter-spacing:-1.2px}
 body:not(.complete) #stage{aspect-ratio:var(--ratio,1.5);object-fit:cover}
 body:not(.complete):is([data-layout="1"],[data-layout="2"]) .screen{width:min(100%,max(310px,calc((100svh - 310px)*.74)));margin:auto}
 body:not(.complete):is([data-layout="1"],[data-layout="2"]) main{max-width:600px}
@@ -193,7 +192,7 @@ body:not(.complete):is([data-layout="1"],[data-layout="2"]) main{max-width:600px
 
 #badge:empty,.complete #back{display:none}
 .controls #back,.controls #reset{width:48px;padding:0;flex:none}
-.controls #timer{margin-left:auto}
+.controls #timer{width:48px;padding:0;flex-direction:column;gap:1px;font:13px/1 Arial,sans-serif;letter-spacing:0}
 body:not(.complete) #shoot{min-width:0;padding:0}
 body:not(.complete) .controls>div:last-child{justify-content:flex-end}
 @media(max-width:720px){
@@ -201,7 +200,7 @@ body:not(.complete) .controls>div:last-child{justify-content:flex-end}
  body:not(.complete) .controls{column-gap:10px}
 }
 @media(max-width:455px){
- .controls #timer{flex-direction:row;gap:4px}
+ .controls #timer{width:44px}
  .controls #timer svg{width:19px}
 }
 @media(max-width:350px){
@@ -211,7 +210,7 @@ body:not(.complete) .controls>div:last-child{justify-content:flex-end}
  body:not(.complete) .controls{display:grid;grid-template-columns:auto auto;gap:12px 6px}
  body:not(.complete) .controls>div:first-child{display:contents}
  #back{grid-column:1;grid-row:1}
- #timer{grid-column:1;grid-row:2}
- #shoot{grid-column:2;grid-row:2}
- body:not(.complete) .controls>div:last-child{grid-column:2;grid-row:1}
+ #timer{grid-column:auto}
+ #shoot{grid-column:1 / -1;grid-row:2;justify-self:center}
+ body:not(.complete) .controls>div:last-child{grid-column:2;grid-row:1;gap:0}
 }
