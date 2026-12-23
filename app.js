@@ -87,7 +87,7 @@ function showChoices(){
  choice.append(b)
  })
  Array.from($('#swatches').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===shade)))
- $('#toneName').textContent=colorNames[shade]
+ $('#toneName').textContent='프레임 색상 · '+colorNames[shade]
 }
 function selectFrame(index,color){
  if(!Number.isInteger(index)||!formats[index]||!Number.isInteger(color)||!paperColors[color]||running||shots.length)return
@@ -110,7 +110,7 @@ function picker(){
 }
 paperColors.forEach((color,i)=>{
  const b=document.createElement('button')
- b.style.background=color;b.title=colorNames[i];b.setAttribute('aria-label',colorNames[i])
+ b.style.setProperty('--paper',color);b.textContent=colorNames[i];b.title=colorNames[i];b.setAttribute('aria-label',colorNames[i])
  b.onclick=()=>{shade=i;showChoices()}
  $('#swatches').append(b)
 })

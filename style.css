@@ -146,9 +146,15 @@ article input,select{padding:12px;border:1px solid var(--line);border-radius:9px
 .sample{width:100%;height:clamp(200px,32vh,310px);display:flex;align-items:center;justify-content:center;margin-bottom:8px}
 .sample canvas{height:83%;width:auto;max-width:89%;object-fit:contain;filter:drop-shadow(2px 6px 5px #3d342624);transform:rotate(-5deg)}
 #choices button:last-child canvas{transform:rotate(-7deg)}
-#swatches{display:flex;justify-content:center;gap:17px;margin:10px 0 14px}
-#swatches button{width:34px;height:34px;min-height:0;border:1px solid #0001}
-#swatches [aria-pressed=true]{outline:1.5px solid;outline-offset:4px}
+#swatches{display:flex;justify-content:center;gap:clamp(0px,1vw,12px);margin:13px auto 2px}
+#swatches button{display:flex;flex-direction:column;gap:9px;padding:4px 0;width:clamp(44px,14vw,64px);font-size:13px;color:#615d58}
+#swatches button:before{content:'';width:32px;height:32px;background:var(--paper);border:1px solid #0002;border-radius:50%}
+#swatches button[aria-pressed=true]{color:var(--ink);font-weight:bold}
+#swatches button[aria-pressed=true]:before{outline:1.5px solid var(--ink);outline-offset:3px}
+#swatches button[title="그레이"]{order:-2}
+#swatches button[title="블랙"]{order:-1}
+#swatches button:hover{background:none}
+#toneName{color:var(--ink);font-weight:500}
 #continue{width:250px;height:54px;margin-top:22px;font-size:16px}
 #continue span{font-size:21px;margin-left:10px}
 #frameName{display:flex;margin:0 auto 8px;min-height:32px;font-size:14px}

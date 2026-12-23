@@ -2,13 +2,13 @@
 <html lang="ko">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:,"><title>Picmate · 우리 둘의 포토부스</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=gray2">
 <header><div class="brand">Picmate</div>
 <nav><button id="help" data-i="help" aria-label="사용법"><span>사용법</span></button><button class="dark" id="invite" data-i="people">실시간 초대</button></nav></header>
 <section id="picker">
 <h1>프레임 선택</h1><p>먼저 찍고 친구에게 링크를 보내거나 실시간으로 함께 찍어 보세요.</p>
 <div id="choices"></div>
-<div id="swatches"></div><div id="toneName"></div>
+<div id="toneName" aria-live="polite">프레임 색상 · 그레이</div><div id="swatches"></div>
 <button id="continue" class="dark">촬영하러 가기 <span>→</span></button>
 </section>
 <main>
@@ -39,7 +39,7 @@
 <dialog><button id="close" aria-label="닫기">×</button><h2></h2><article></article></dialog>
 <div id="toast" role="status"></div>
 <video muted playsinline autoplay hidden></video>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/selfie_segmentation.js"></script><script src="art.js"></script><script src="app.js"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/selfie_segmentation.js"></script><script src="art.js"></script><script src="app.js?v=gray2"></script>
 </html>
 
 
