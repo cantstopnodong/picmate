@@ -185,3 +185,11 @@ body:not(.complete):is([data-layout="1"],[data-layout="2"]) main{max-width:600px
  body:not(.complete):is([data-layout="1"],[data-layout="2"]) .screen{max-width:calc((100svh - 104px)*.74)}
 }
 
+
+#editor #later{width:100%;margin:10px 0;min-height:48px}
+#editor #later:hover{background:#454541}
+#picker p{line-height:1.6;word-break:keep-all}
+.joining:not(.live) #cam{top:70%}
+.joining:not(.live) #import{top:calc(70% + 27px)}
+.joining.uploaded #cam,.joining.uploaded #import{top:auto}
+@media(max-width:480px){.joining:not(.live,.uploaded) #cam{top:62%}.joining:not(.live,.uploaded) #import{top:calc(62% + 22px)}}

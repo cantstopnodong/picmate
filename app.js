@@ -17,10 +17,10 @@ const dlg=$('dialog')
 function modal(title,body){$('h2').textContent=title;$('article').innerHTML=body;dlg.showModal()}
 $('#close').onclick=()=>dlg.close()
 $('#help').onclick=()=>modal('Picmate 사용법',`<p>① 프레임과 색상을 고른 뒤 카메라를 켜거나 사진을 프레임에 맞게 최대 6장 불러오세요. 아무것도 선택하지 않으면 기본 배경으로 시험 촬영해요. 타이머를 누르면 각 컷의 대기 시간이 바뀌어요.</p>
-<p>② 친구 초대 → 초대 링크 복사를 눌러 친구에게 보내세요. 친구가 링크를 열면 같은 방에 들어와요.</p>
+<p>② 혼자 촬영 후 나중에 같이 찍기를 눌러 링크를 보내세요. 동시에 찍으려면 실시간 초대 → 초대 링크 복사를 눌러 친구에게 보내세요. 친구가 링크를 열면 같은 방에 들어와요.</p>
 <p>③ 방장은 왼쪽에 배경을 지운 모습으로, 친구는 배경과 함께 화면 전체에 나와요. 친구는 화면 오른쪽에 서 주세요.</p>
 <p>④ 한 명만 촬영 버튼을 누르면 선택한 프레임에 맞춰 네 번 또는 여섯 번 찍어요. 촬영 후 전체 또는 원하는 컷을 골라 보정하고 저장하세요.</p>카메라 영상과 선택한 사진은 상대와 공유돼요. 마이크는 직접 켤 때만 전송돼요. 방장은 촬영 후 배경과 인물 위치를 조절할 수 있어요. 보정 결과는 각자 저장해요.`)
-let otherLoading=false
+let invitation=null,otherLoading=false
 let shots=[],seconds=3,running=false,runId=0,date
 function resetDate(){date=new Date().toLocaleDateString('sv-SE').replaceAll('-','.')}
 resetDate()
@@ -135,7 +135,7 @@ function refresh(){
  $('#save').disabled=shots.length!==total
  label('#shoot',running?'촬영 중지':shots.length===total?'사진 저장':takeText())
  $('#timer').disabled=running
- $('#frameName').disabled=!!shots.length||running||document.body.classList.contains('paired')&&guest
+ $('#frameName').disabled=!!invitation||!!shots.length||running||document.body.classList.contains('paired')&&guest
  if(otherLoading&&!complete)readyUI()
 }
 refresh()
@@ -149,7 +149,7 @@ function setTime(t){seconds=t;label('#timer',t+'초')}
 $('#timer').onclick=()=>{setTime(({3:5,5:10,10:1,1:3})[seconds]);send('timer',seconds)}
 function stop(clear){
  running=false;runId++;frozen=false;awaiting=null;$('#count').textContent=''
- if(clear){layers.length=0;originals=[];shots=[];resetDate()}
+ if(clear){latest='';layers.length=0;originals=[];shots=[];resetDate()}
  refresh()
 }
 function addShot(url){
@@ -160,7 +160,7 @@ function addShot(url){
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 let preparing=false
 function readyUI(){
- const loading=!!stream&&!guest&&mode==='인물 자동 인식'&&!maskReady
+ const loading=!invitation&&!!stream&&!guest&&mode==='인물 자동 인식'&&!maskReady
  if(preparing!==loading){preparing=loading;send('loading',loading)}
  const blocked=loading||(guest&&otherLoading)
  if(shots.length===total)return
@@ -194,7 +194,7 @@ async function guestCapture({at,key}){
 }
 async function start(){
  if(document.body.classList.contains("choosing")||running||shots.length>=total||preparing)return
- if(!stream&&!photos.length&&!conn)toast("기본 배경으로 시험 촬영합니다.")
+ if(!invitation&&!stream&&!photos.length&&!conn)toast("기본 배경으로 시험 촬영합니다.")
  running=true;const id=++runId
  refresh();send('start')
  if(conn){
@@ -214,11 +214,11 @@ async function start(){
  const snap=await countdown(at,id)
  if(id!==runId)return
  frozen=true
- if(snap&&!photos.length&&mode==='인물 자동 인식'){
+ if(!invitation&&snap&&!photos.length&&mode==='인물 자동 인식'){
  while(busy&&id===runId)await wait(10)
  if(id!==runId)return
  await segment(snap)
- }else if(snap&&!photos.length&&mode!=='원본 영상')chroma(snap)
+ }else if(!invitation&&snap&&!photos.length&&mode!=='원본 영상')chroma(snap)
  if(id!==runId)return
  const bytes=await Promise.race([partner,wait(8000).then(()=>undefined)])
  if(id!==runId)return
@@ -226,6 +226,8 @@ async function start(){
  const back=bytes?await createImageBitmap(new Blob([bytes],{type:'image/jpeg'})):null
  if(id!==runId){back?.close();return}
  const out=makeCanvas(),c=out.getContext('2d')
+ if(invitation)together(c,snap,isFlipped())
+ else{
  if(back){cover(c,back);back.close()}
  else drawStudio(c)
  if(snap&&!photos.length&&maskReady){
@@ -240,6 +242,7 @@ async function start(){
  cover(c,snap,isFlipped())
  }else if(maskReady){person(c)}
  else{action('stop');return}
+ }
  }
  const shot=out.toDataURL('image/jpeg',.95)
  frozen=false;awaiting=null
@@ -345,8 +348,8 @@ function statusUI(){
  document.body.classList.toggle('paired',!!conn)
  document.body.classList.toggle('uploaded',!!photos.length)
  $('#import').textContent=photos.length?'사진 지우기':'사진 불러오기'
- label('#invite',conn?'함께 촬영 중':room?'방 정보':'친구 초대')
- $('#badge').textContent=conn?'친구와 연결됨':stream?'카메라 켜짐':photos.length?'사진 '+photos.length+'장':'시험 촬영'
+ label('#invite',conn?'함께 촬영 중':room?'방 정보':'실시간 초대')
+ $('#badge').textContent=invitation?'이어 찍기':conn?'친구와 연결됨':stream?'카메라 켜짐':photos.length?'사진 '+photos.length+'장':'시험 촬영'
 }
 function send(type,data=null){
  if(conn?.open)conn.send({type,data})
@@ -457,6 +460,7 @@ function transmit(){
 function render(){
  if(frozen||shots.length===total)return
  const live=currentSource()
+ if(invitation){together(ctx,live,isFlipped());return}
  const preview=streaming()?(guest||call.present?call.video:null):remote
  if(guest){
  if(preview)cover(ctx,preview)
@@ -620,9 +624,10 @@ function editorSetup(){
  }
  for(const key of ['mono','flip'])$('#'+key).onclick=()=>updateEdit(key,!edits[Math.max(editTarget,0)][key])
  $('#key').onchange=e=>updateEdit('key',e.target.value)
- $('#restore').onclick=()=>{edits=edits.map((v,i)=>editTarget<0||editTarget===i?defaults():v);syncEditor();preview()}
+ $('#restore').onclick=()=>{latest='';edits=edits.map((v,i)=>editTarget<0||editTarget===i?defaults():v);syncEditor();preview()}
 }
 function updateEdit(key,value){
+ latest=''
  edits.forEach((e,i)=>{if(editTarget<0||editTarget===i)e[key]=value})
  syncEditor();cancelAnimationFrame(editFrame);editFrame=requestAnimationFrame(preview)
 }
@@ -644,6 +649,7 @@ async function openEditor(){
  const images=await Promise.all(group.map(async src=>{const im=new Image();im.src=src;await im.decode();return im}))
  if(group!==shots)return
  originals=images
+ $('#later').hidden=!!invitation||!!conn||guest||layers.some(l=>l?.paired)
  Array.from($('#targets').children).forEach((b,i)=>b.hidden=i>total)
  syncEditor();preview();$('#shoot').disabled=false
 }
@@ -659,12 +665,12 @@ function preview(){
  }
  $('#results').replaceChildren(sheet)
 }
-function paint(canvas,i){
+function paint(canvas,i,transparent=false){
  const e=edits[i],l=layers[i],c=canvas.getContext('2d',{willReadFrequently:true})
  c.save();c.scale(canvas.width/1200,canvas.height/800)
  if(e.flip){c.translate(1200,0);c.scale(-1,1)}
- if(l?.mask&&(e.key!=='auto'||e.x!==placement.x||e.y!==0||e.zoom!==100)){
- c.drawImage(l.base,0,0)
+ if(l?.mask&&(transparent||e.key!=='auto'||e.x!==placement.x||e.y!==0||e.zoom!==100)){
+ if(!transparent)c.drawImage(l.base,0,0)
  if(e.key==='raw'){
  if(l.paired){c.beginPath();c.rect(e.x>0?600:0,0,600,800);c.clip();c.translate(e.x>0?splitOffset():-splitOffset(),0)}
  cover(c,l.raw,true,1200,800)
@@ -692,7 +698,106 @@ function paint(canvas,i){
  c.putImageData(frame,0,0)
 }
 editorSetup()
-if(inviteCode)openRoom(inviteCode[1]);else picker()
+const relay='https://picmate-invite.daringray512.chatgpt.site/'
+const published='https://cantstopnodong.github.io/picmate/'
+const encodeKey=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
+const laterPattern=/^#join=(\d{13}-[a-f0-9-]{36})\.([\w-]{43})$/
+let latest=''
+function together(c,source,flip){
+ const {image,split}=invitation[shots.length]
+ drawStudio(c)
+ if(source){
+ c.save()
+ if(split){c.beginPath();c.rect(600,0,600,800);c.clip();c.translate(splitOffset(),0)}
+ cover(c,source,flip)
+ c.restore()
+ }
+ c.drawImage(image,0,0,1200,800)
+}
+function shareFrame(i,width){
+ const canvas=makeCanvas(width,width*2/3),c=canvas.getContext('2d')
+ const split=!layers[i]?.mask||edits[i].key==='raw'
+ if(split){
+ const tmp=makeCanvas(width,width*2/3)
+ paint(tmp,i)
+ c.beginPath();c.rect(0,0,width/2,canvas.height);c.clip()
+ c.drawImage(tmp,-splitOffset()*width/1200,0)
+ }else paint(canvas,i,true)
+ const src=canvas.toDataURL('image/webp',.89)
+ return {src,split}
+}
+const sendPost=(id,bytes)=>fetch(relay+id,{method:'POST',body:new Blob([bytes],{type:'text/plain'}),credentials:'omit',referrerPolicy:'no-referrer'})
+function showLink(link){
+ const id=new URL(link).hash.match(laterPattern)[1]
+ modal('친구에게 링크 보내기','<p>친구가 링크를 열면 같은 프레임으로 이어 찍을 수 있어요. 지금 이 창은 닫아도 됩니다.</p><input readonly id="laterURL" aria-label="이어 찍기 링크"><button id="copyLater" class="dark">링크 복사</button><p id="expire"></p><button id="revoke">링크 삭제</button>')
+ $('#laterURL').value=link
+ $('#expire').textContent='사용 기한 · '+new Date(Number(id.slice(0,13))).toLocaleString('ko-KR')
+ $('#copyLater').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(link);b.textContent='복사 완료'}catch{$('#laterURL').select()}}
+ $('#revoke').onclick=async()=>{
+ try{
+ if((await sendPost(id,'')).status!==410)throw Error()
+ latest='';dlg.close();toast('링크를 삭제했어요.')
+ }catch{$('#expire').textContent='삭제하지 못했어요. 다시 시도해 주세요.'}
+ }
+}
+$('#later').onclick=()=>{
+ if(latest)return showLink(latest)
+ modal('나중에 같이 찍기','<p>지금 보정한 사진을 암호화해 임시 저장합니다. 링크를 가진 사람은 24시간 동안 사진을 보고 저장할 수 있어요.</p><p>인물은 배경을 지워 겹치고, 불러온 사진과 원본 배경은 왼쪽에 배치해요. 친구가 찍은 결과는 친구 기기에만 남아요.</p><button class="dark" id="makeLink">사진 공유 링크 만들기</button><p id="progress"></p>')
+ $('#makeLink').onclick=async e=>{
+ const b=e.currentTarget,msg=$('#progress')
+ b.disabled=true;msg.textContent='사진을 준비하고 있어요…'
+ try{
+ let data
+ for(const width of [1200,900,600]){
+ data=new TextEncoder().encode(JSON.stringify({format,tint,frames:shots.map((_,i)=>shareFrame(i,width))}))
+ if(data.length<5900000)break
+ }
+ const secret=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12))
+ const key=await crypto.subtle.importKey('raw',secret,'AES-GCM',false,['encrypt'])
+ const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,data)
+ const res=await sendPost('create',new Blob([iv,encrypted]))
+ const id=(await res.text()).trim()
+ if(!res.ok||!/^\d{13}-[a-f0-9-]{36}$/.test(id))throw Error()
+ latest=published+'#join='+id+'.'+encodeKey(secret)
+ if(msg.isConnected&&dlg.open)showLink(latest)
+ else toast('링크가 준비됐어요. 나중에 같이 찍기를 다시 눌러 주세요.')
+ }catch{msg.textContent='링크를 만들지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.';b.disabled=false}
+ }
+}
+async function loadInvitation(match){
+ if(!match)return invalidLink()
+ modal('친구와 이어 찍기','사진을 불러오고 있어요…')
+ try{
+ const res=await fetch(relay+match[1],{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'})
+ if(!res.ok)throw Error()
+ const data=new Uint8Array(await res.arrayBuffer())
+ const secret=Uint8Array.from(atob(match[2].replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0))
+ const key=await crypto.subtle.importKey('raw',secret,'AES-GCM',false,['decrypt'])
+ const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
+ const pack=JSON.parse(new TextDecoder().decode(decoded))
+ if(!Number.isInteger(pack.format)||formats[pack.format]?.n!==pack.frames.length||!Number.isInteger(pack.tint)||!paperColors[pack.tint])throw Error()
+ invitation=await Promise.all(pack.frames.map(async f=>{
+ if(!/^data:image\/(webp|png);base64,/.test(f.src))throw Error()
+ const image=new Image();image.src=f.src;await image.decode()
+ return {image,split:!!f.split}
+ }))
+ selectFrame(pack.format,pack.tint)
+ document.body.classList.add('joining')
+ $('#invite').hidden=true;$('#frameName').disabled=true;$('#changeFrame').hidden=true
+ dlg.close();statusUI()
+ modal('친구와 이어 찍기','<p>친구가 먼저 찍은 '+total+'장에 맞춰 화면 오른쪽에서 포즈를 취해 주세요. 촬영 결과는 내 기기에만 저장돼요.</p><button class="dark" id="joinNow">이어 찍기</button>')
+ $('#joinNow').onclick=()=>dlg.close()
+ }catch{invalidLink()}
+}
+function invalidLink(){
+ modal('사진을 열 수 없어요','<p>링크가 만료되었거나 삭제됐을 수 있어요. 인터넷 연결과 링크를 확인해 주세요.</p><button id="homeBtn">새로 찍기</button>')
+ $('#homeBtn').onclick=()=>location.replace(published)
+}
+
+
+if(location.hash.startsWith('#join='))loadInvitation(location.hash.match(laterPattern))
+else if(inviteCode)openRoom(inviteCode[1]);else picker()
+
 
 
 
