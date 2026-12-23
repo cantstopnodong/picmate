@@ -157,7 +157,7 @@ function setTime(t){seconds=t;label('#timer',t+'s');$('#timer').setAttribute('ar
 $('#timer').onclick=()=>{setTime(({3:5,5:10,10:1,1:3})[seconds]);send('timer',seconds)}
 function stop(clear){
  running=false;runId++;frozen=false;awaiting=null;$('#count').textContent=''
- if(clear){latest='';layers.length=0;originals=[];shots=[];resetDate()}
+ if(clear){retouch.reset();latest='';layers.length=0;originals=[];shots=[];resetDate()}
  refresh()
 }
 function addShot(url){
@@ -625,11 +625,12 @@ const filters=[
  {name:'흑백(밝은 버전)',gain:1.06,lift:22,mono:true},
  {name:'흑백(어두운 버전)',gain:.87,lift:-9,mono:true}
 ]
-function category(frame){
- $('#toneTab').setAttribute('aria-pressed',String(!frame))
- $('#paperTab').setAttribute('aria-pressed',String(frame))
- $('#tone').hidden=frame
- $('#papers').hidden=!frame
+function category(panel){
+ for(const tab of document.querySelectorAll('.categories button')){
+ const id=tab.getAttribute('aria-controls')
+ tab.setAttribute('aria-pressed',String(id===panel))
+ $('#'+id).hidden=id!==panel
+ }
 }
 function syncEditor(){
  for(const [id,value] of [['#tone',filterIndex],['#papers',tint]]){
@@ -637,8 +638,9 @@ function syncEditor(){
  }
 }
 function editorSetup(){
- $('#toneTab').onclick=()=>category(false)
- $('#paperTab').onclick=()=>category(true)
+ $('#toneTab').onclick=()=>category('tone')
+ $('#beautyTab').onclick=()=>category('beauty')
+ $('#paperTab').onclick=()=>category('papers')
  function option(id,i,name,color){
  const b=document.createElement('button')
  b.dataset.value=i
@@ -656,7 +658,7 @@ function editorSetup(){
 }
 async function openEditor(){
  const group=shots
- filterIndex=0;category(false);originals=[]
+ filterIndex=0;category('tone');retouch.reset();originals=[]
  $('#shoot').disabled=true
  const images=await Promise.all(group.map(async src=>{const im=new Image();im.src=src;await im.decode();return im}))
  if(group!==shots)return
@@ -678,6 +680,7 @@ function paint(canvas,i,transparent=false){
  cover(c,l.mask,l.flip,1200,800)
  }else c.drawImage(originals[i],0,0,1200,800)
  c.restore()
+ retouch.apply(c,i)
  if(!filterIndex)return
  const {gain,lift,mono}=filters[filterIndex]
  const frame=c.getImageData(0,0,canvas.width,canvas.height),p=frame.data
@@ -691,6 +694,157 @@ function paint(canvas,i,transparent=false){
  }
  c.putImageData(frame,0,0)
 }
+const retouch=(()=>{
+ const settings=['피부 보정 · 블러','피부 보정 · 여드름 스팟 제거','눈 키우기','얼굴 브이라인']
+ const on=settings.map(()=>false),buttons=[]
+ let cache=null,queue=Promise.resolve(),detector,found
+ function reset(){
+ cache=null;on.fill(false)
+ for(const button of buttons)button.setAttribute('aria-checked','false')
+ $('#beautyStatus').textContent=''
+ $('#later').disabled=false
+ }
+ async function detect(images,job){
+ if(!detector){
+ detector=new FaceMesh({locateFile:file=>typeof asset==='function'?asset(file):'vendor/'+file})
+ detector.setOptions({maxNumFaces:4,refineLandmarks:false,minDetectionConfidence:.45,minTrackingConfidence:.5})
+ detector.onResults(r=>{found=r.multiFaceLandmarks||[]})
+ }
+ const input=makeCanvas(720,480),c=input.getContext('2d')
+ for(const im of images){
+ if(job!==cache)return
+ // Each shot is independent. Do not carry tracking over to the next pose.
+ await detector.reset()
+ c.drawImage(im,0,0,720,480)
+ found=[]
+ await detector.send({image:input})
+ job.faces.push(found.map(face=>face.map(({x,y})=>[x,y])))
+ }
+ }
+ function sync(){
+ const active=on.some(Boolean),pending=active&&!cache?.ready
+ $('#shoot').disabled=pending
+ $('#later').disabled=pending
+ const missed=cache?.ready?cache.faces.filter(f=>!f.length).length:0
+ $('#beautyStatus').textContent=pending?'얼굴을 찾고 있어요…':!active||!missed?'':missed===total?'얼굴이 보이는 사진에서 적용돼요.':missed+'컷은 얼굴이 인식되지 않아 원본을 유지해요.'
+ preview()
+ }
+ function toggle(i){
+ if(originals.length!==total)return
+ latest=''
+ on[i]=!on[i]
+ buttons[i].setAttribute('aria-checked',String(on[i]))
+ if(!cache){
+ const job=cache={faces:[],ready:false},images=originals
+ queue=queue.then(async()=>{
+ try{
+ await detect(images,job)
+ if(cache===job){job.ready=true;sync()}
+ }catch(err){
+ console.error(err);detector=null
+ if(cache===job){reset();sync();$('#beautyStatus').textContent='보정을 불러오지 못했어요. 다시 눌러 주세요.'}
+ }
+ })
+ }
+ sync()
+ }
+ settings.forEach((label,i)=>{
+ const b=document.createElement('button')
+ b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-checked','false')
+ b.textContent=label;b.onclick=()=>toggle(i)
+ $('#switches').append(b);buttons.push(b)
+ })
+ const bound=x=>Math.min(1,Math.max(0,x))
+ function skinMask(points,w,h,size){
+ const surface=makeCanvas(w,h),c=surface.getContext('2d')
+ function trace(ids){
+ c.beginPath()
+ for(const id of ids)c.lineTo(...points[id])
+ c.closePath();c.fill();c.stroke()
+ }
+ c.lineWidth=1;c.lineJoin='round'
+ trace([10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109])
+ c.globalCompositeOperation='destination-out'
+ c.lineWidth=Math.max(2,size*.05)
+ for(const ids of [[33,160,158,133,153,144],[362,385,387,263,373,380],[70,105,107,55,52,46],[336,334,300,276,282,285],[61,40,37,0,267,270,291,321,314,17,84,91],[98,2,327,1]])trace(ids)
+ const mask=c.getImageData(0,0,w,h).data
+ surface.width=0
+ return mask
+ }
+ // Sliding box mean in two passes, independent of blur radius.
+ function smooth(src,w,h,r){
+ const tmp=new Uint8ClampedArray(src.length),out=new Uint8ClampedArray(src.length)
+ function pass(from,to,count,length,step,jump){
+ for(let row=0;row<count;row++)for(let k=0;k<3;k++){
+ const base=row*jump+k
+ let sum=0
+ for(let x=-r;x<length;x++){
+ if(x+r<length)sum+=from[base+(x+r)*step]
+ if(x>r)sum-=from[base+(x-r-1)*step]
+ if(x>=0)to[base+x*step]=sum/(1+Math.min(x,r)+Math.min(length-1-x,r))
+ }
+ }
+ }
+ pass(src,tmp,h,w,4,w*4);pass(tmp,out,w,h,w*4,4)
+ return out
+ }
+ function applyFace(c,face){
+ const W=c.canvas.width,H=c.canvas.height
+ const coords=face.map(([x,y])=>[x*W,y*H])
+ const distance=(a,b)=>Math.hypot(coords[a][0]-coords[b][0],coords[a][1]-coords[b][1])
+ const size=distance(234,454)
+ if(size<24)return
+ const margin=size*.23,xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1])
+ const left=Math.max(0,Math.floor(Math.min(...xs)-margin)),top=Math.max(0,Math.floor(Math.min(...ys)-margin))
+ const w=Math.min(W,Math.ceil(Math.max(...xs)+margin))-left,h=Math.min(H,Math.ceil(Math.max(...ys)+margin))-top
+ if(w<2||h<2)return
+ const pts=coords.map(([x,y])=>[x-left,y-top])
+ const frame=c.getImageData(left,top,w,h),pixels=frame.data
+ if(on[0]||on[1]){
+ const mask=skinMask(pts,w,h,size),r=Math.max(2,Math.round(size*.021))
+ const avg=smooth(pixels,w,h,r)
+ for(let y=r;y<h-r;y++)for(let x=r;x<w-r;x++){
+ const j=(y*w+x)*4
+ if(!mask[j+3]||pixels[j+3]<245)continue
+ const dr=pixels[j]-avg[j],dg=pixels[j+1]-avg[j+1],db=pixels[j+2]-avg[j+2]
+ const edge=Math.max(Math.abs(dr),Math.abs(dg),Math.abs(db))
+ const blur=on[0] ? .58*bound((40-edge)/30) : 0
+ let spot=0
+ if(on[1]&&edge>6){
+ const redness=dr-(dg+db)*.5,dark=-(dr+dg+db)/3
+ const ring=Math.max(...[j-4*r,j+4*r,j-4*w*r,j+4*w*r].map(m=>Math.abs(pixels[m+1]-avg[j+1])))
+ spot=.94*bound(Math.max((redness-5)/14,(dark-10)/17))*bound((44-ring)/26)
+ }
+ const blend=Math.max(blur,spot)
+ pixels[j]-=dr*blend;pixels[j+1]-=dg*blend;pixels[j+2]-=db*blend
+ }
+ }
+ if(on[2]||on[3]){
+ const src=pixels.slice()
+ function warp(cx,cy,r,dx,dy,eye){
+ for(let y=Math.max(0,Math.floor(cy-r));y<Math.min(h,cy+r);y++)for(let x=Math.max(0,Math.floor(cx-r));x<Math.min(w,cx+r);x++){
+ const u=x-cx,v=y-cy,q=1-(u*u+v*v)/(r*r)
+ if(q<=0)continue
+ const sx=x+q*q*(eye?-.16*u:dx),sy=y+q*q*(eye?-.16*v:dy)
+ if(sx<0||sx>=w-1||sy<0||sy>=h-1)continue
+ const a=Math.floor(sx),b=Math.floor(sy),fx=sx-a,fy=sy-b
+ const j=(y*w+x)*4,m=(b*w+a)*4,n=m+w*4
+ for(let k=0;k<4;k++)pixels[j+k]=(1-fy)*((1-fx)*src[m+k]+fx*src[m+k+4])+fy*((1-fx)*src[n+k]+fx*src[n+k+4])
+ }
+ }
+ if(on[2])for(const [a,b] of [[33,133],[362,263]])warp((pts[a][0]+pts[b][0])/2,(pts[a][1]+pts[b][1])/2,Math.min(size*.216,distance(a,b)*1.04),0,0,true)
+ if(on[3])for(const id of [172,397]){
+ const [x,y]=pts[id]
+ warp(x,y,size*.32,(x-pts[17][0])*.067,(y-pts[17][1])*.04,false)
+ }
+ }
+ c.putImageData(frame,left,top)
+ }
+ return {reset,apply(c,i){
+ if(cache?.ready&&on.some(Boolean))for(const face of cache.faces[i])applyFace(c,face)
+ }}
+})()
+
 editorSetup()
 const relay='https://picmate-invite.daringray512.chatgpt.site/'
 const published='https://cantstopnodong.github.io/picmate/'
@@ -786,6 +940,8 @@ function invalidLink(){
 
 if(location.hash.startsWith('#join='))loadInvitation(location.hash.match(laterPattern))
 else if(inviteCode)openRoom(inviteCode[1]);else picker()
+
+
 
 
 

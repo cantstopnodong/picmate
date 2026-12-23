@@ -207,3 +207,11 @@ body:not(.complete) .controls>div:last-child{justify-content:flex-start}
 #papers [aria-pressed=true]:before{outline:1.5px solid var(--ink);outline-offset:3px}
 #editor #changeFrame{display:flex;margin:auto;color:#625e57}
 @media(max-width:800px){.categories{margin-bottom:10px}#tone,#papers{min-height:86px;margin-bottom:2px}}
+
+#switches{display:grid;gap:3px}
+#editor #switches button{display:flex;align-items:center;justify-content:space-between;position:relative;min-height:43px;border-radius:8px;padding:0 6px}
+#switches button:before{content:'';width:40px;height:24px;background:#d4d2cd;border-radius:24px;order:1;transition:background .15s}
+#switches button:after{content:'';position:absolute;right:25px;width:18px;height:18px;background:white;border-radius:50%;box-shadow:0 1px 3px #0002;transition:transform .15s}
+#switches button[aria-checked=true]:before{background:var(--ink)}
+#switches button[aria-checked=true]:after{transform:translateX(16px)}
+#beautyStatus:not(:empty){color:#625e57;font-size:14px;margin:8px 6px}
