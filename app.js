@@ -65,7 +65,13 @@ function printFrame(index,color,scale,photosReady=false){
  }
  }
  if(index===0){
- type('너랑  ♡  나랑',670,3590,105,'sans-serif',color===0?ink:'white')
+ c.save()
+ c.fillStyle=color===4?'#fffaf3':'#242421'
+ c.textAlign='center';c.textBaseline='middle'
+ c.font='italic 115px Georgia, "Times New Roman", serif'
+ c.letterSpacing='-7px'
+ c.fillText('Picmate',f.w/2,3590)
+ c.restore()
  }else if(index===1){
  type('♥',750,122,134,'Georgia',color===0?'#ba929b':'white')
  type('P I C M A T E     /     '+date,750,2166,38,'Arial')
