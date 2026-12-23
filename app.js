@@ -79,9 +79,8 @@ function showChoices(){
  b.setAttribute('aria-label',f.name+' '+f.desc)
  b.innerHTML='<div class="sample"></div>'
  const sample=b.firstChild
- const color=i===draft?shade:defaultTint
- sample.append(printFrame(i,color,.22))
- b.onclick=()=>{draft=i;shade=color;showChoices()}
+ sample.append(printFrame(i,shade,.22))
+ b.onclick=()=>{draft=i;showChoices()}
  choice.append(b)
  })
  Array.from($('#swatches').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===shade)))
