@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><title>Picmate · 우리 둘의 네컷</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="brand">Picmate</div>
+<nav><button id="help" data-i="help" aria-label="사용법"><span>사용법</span></button><button class="dark" id="invite" data-i="people">친구 초대</button></nav></header>
+<main>
+<div class="screen"><canvas id="stage" width="1200" height="800"></canvas>
+<div id="badge">시험 촬영</div><div id="counter">01 / 04</div>
+<div class="corner l"></div><div class="corner r"></div>
+<div class="voice"><button hidden id="mic">마이크 켜기</button><button hidden id="listen">소리 듣기</button></div><div id="count"></div><div id="flash"></div>
+<button id="cam" data-i="video">카메라 켜기</button>
+<button id="import">사진 불러오기</button>
+<input id="files" type="file" accept="image/*" multiple hidden>
+<div id="results" hidden></div></div>
+<div class="controls">
+<div><button id="bg" data-i="magic">배경 제거</button><button id="flip" data-i="flip" aria-label="좌우 반전" title="좌우 반전"></button></div>
+<button id="shoot" data-i="camera">네 컷 촬영</button>
+<div><button id="timer" data-i="time">3초</button><button id="reset" data-i="reset" aria-label="다시 찍기" title="다시 찍기"></button><button id="save" data-i="save" title="사진 저장" aria-label="사진 저장" disabled></button></div>
+</div>
+</main>
+<dialog><button id="close" aria-label="닫기">×</button><h2></h2><article></article></dialog>
+<div id="toast" role="status"></div>
+<video muted playsinline autoplay hidden></video>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/selfie_segmentation.js"></script><script src="art.js"></script><script src="app.js"></script>
+</html>
+
+
+
