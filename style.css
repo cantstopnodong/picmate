@@ -215,3 +215,25 @@ body:not(.complete) .controls>div:last-child{justify-content:flex-start}
 #switches button[aria-checked=true]:before{background:var(--ink)}
 #switches button[aria-checked=true]:after{transform:translateX(16px)}
 #beautyStatus:not(:empty){color:#625e57;font-size:14px;margin:8px 6px}
+
+#layerHint,#orderStatus{font-size:14px;line-height:1.5;text-align:center;word-break:keep-all;color:#625e57;margin:0 0 12px}
+#results .layerSheet{cursor:pointer}
+#orderDialog{padding:20px;width:min(94vw,540px);text-align:center;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#orderDialog h2{font-size:18px;margin:0 0 14px}
+#layerView{display:block;width:auto;height:auto;max-height:calc(100svh - 285px);max-width:100%;margin:auto;border-radius:9px}
+#orderStatus{margin:12px auto;min-height:42px}
+.layerList,.layerActions{display:flex;gap:10px;justify-content:center}
+.layerList button,.layerActions button{flex:1}
+.layerList button{padding:6px;border:1px solid var(--line);border-radius:12px;font-size:14px}
+.layerList canvas{width:48px;border-radius:5px;background:#ddd9d3;pointer-events:none}
+.layerList button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+#layerView,.layerList button{touch-action:none;cursor:grab}
+#orderDialog[data-held] #layerView{cursor:grabbing}
+#orderDialog[data-held=me] #layer-me,#orderDialog[data-held=friend] #layer-friend{transform:translateY(-4px);background:#e3e0d8;box-shadow:0 4px 10px #0002}
+.layerActions{margin-top:16px}
+@media(max-width:360px){#orderDialog{padding:12px}.layerList canvas{width:36px}}
+@media(orientation:landscape) and (max-height:540px){
+ #orderDialog[open]{display:grid;width:min(96vw,840px);grid-template-columns:1fr 1fr;gap:6px 16px;align-items:center;padding:14px}
+ #layerView{grid-column:1;grid-row:1/5;max-height:78svh}
+ #orderDialog h2,#orderStatus,.layerActions{margin:0}
+}

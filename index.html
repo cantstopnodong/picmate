@@ -2,7 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:,"><title>Picmate · 우리 둘의 포토부스</title>
-<link rel="stylesheet" href="style.css?v=beauty7">
+<link rel="stylesheet" href="style.css?v=order9">
 <header><div class="brand">Picmate</div>
 <a class="instagram" href="https://www.instagram.com/icantstopnodong/" target="_blank" rel="noopener noreferrer" aria-label="인스타그램 @icantstopnodong (새 탭)">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="18" cy="6.3" r="1.25" fill="currentColor" stroke="none"/></svg>@icantstopnodong</a>
@@ -22,6 +22,7 @@
 <input id="files" type="file" accept="image/*" multiple hidden>
 <div id="results" hidden></div></div>
 <section id="editor">
+<p id="layerHint" hidden>사진을 눌러 두 사람의 앞뒤 순서를 바꿔 보세요.</p>
 <div class="categories">
 <button id="toneTab" aria-controls="tone" aria-pressed="true">필터</button>
 <button id="beautyTab" aria-controls="beauty" aria-pressed="false">보정</button>
@@ -40,9 +41,19 @@
 </div>
 </main>
 <dialog><button id="close" aria-label="닫기">×</button><h2></h2><article></article></dialog>
+<dialog id="orderDialog" aria-labelledby="orderTitle">
+<h2 id="orderTitle"></h2>
+<canvas id="layerView" aria-label="선택한 사진"></canvas>
+<p id="orderStatus" role="status"></p>
+<div class="layerList">
+<button id="layer-friend" data-who="friend"><canvas width="144" height="96"></canvas><span></span></button>
+<button id="layer-me" data-who="me"><canvas width="144" height="96"></canvas><span></span></button>
+</div>
+<div class="layerActions"><button id="layerCancel">취소</button><button id="layerApply" class="dark">적용</button></div>
+</dialog>
 <div id="toast" role="status"></div>
 <video muted playsinline autoplay hidden></video>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/selfie_segmentation.js"></script><script src="vendor/face_mesh.js"></script><script src="art.js"></script><script src="app.js?v=wordmark8"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/selfie_segmentation.js"></script><script src="vendor/face_mesh.js"></script><script src="art.js"></script><script src="app.js?v=order9"></script>
 </html>
 
 

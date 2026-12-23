@@ -245,7 +245,7 @@ async function start(){
  if(snap&&(invitation||!photos.length)&&maskReady){
  const mask=makeCanvas(960,640)
  mask.getContext('2d').drawImage(cut,0,0)
- layers[shots.length]={mask,flip:isFlipped(),paired:!!back||!!invitation}
+ layers[shots.length]={mask,x:placement.x,front:'me',flip:isFlipped(),paired:!!back||!!invitation}
  }
  if(snap){
  if((photos.length&&!invitation)||mode==='원본 영상'){
@@ -675,8 +675,132 @@ async function openEditor(){
 function preview(){
  if(originals.length!==total||shots.length!==total)return
  const sheet=printFrame(format,tint,.48,true)
+ bindSheet(sheet)
  $('#results').replaceChildren(sheet)
 }
+function hasPair(i){return !!(layers[i]?.mask&&invitation?.[i]?.image)}
+function drawLayer(c,i,who){
+ if(who==='friend')c.drawImage(invitation[i].image,0,0,1200,800)
+ else{
+ const l=layers[i]
+ c.save();c.translate(l.x,0)
+ cover(c,l.mask,l.flip,1200,800);c.restore()
+ }
+}
+function composite(i,front){
+ const canvas=makeCanvas(),c=canvas.getContext('2d')
+ drawStudio(c)
+ drawLayer(c,i,front==='me'?'friend':'me')
+ drawLayer(c,i,front)
+ return canvas
+}
+function bindSheet(sheet){
+ const enabled=layers.some((l,i)=>hasPair(i))
+ $('#layerHint').hidden=!enabled
+ if(!enabled)return
+ sheet.className='layerSheet'
+ sheet.onclick=e=>{
+ const f=formats[format],r=sheet.getBoundingClientRect()
+ const x=(e.clientX-r.left)*f.w/r.width,y=(e.clientY-r.top)*f.h/r.height
+ for(let i=0;i<total;i++){
+ const [u,v,w,h]=rect(f,i)
+ if(x>=u&&x<u+w&&y>=v&&y<v+h){
+ if(hasPair(i))editOrder(i)
+ else toast('이 컷에는 한 장만 있어요.')
+ break
+ }
+ }
+ }
+}
+function editOrder(i){
+ if(!hasPair(i)||$('#shoot').disabled)return
+ const dialog=$('#orderDialog'),view=$('#layerView'),hint=$('#orderStatus')
+ const names={me:'나',friend:'친구'},sources={}
+ const f=formats[format],width=800*f.cw/f.ch,offset=(1200-width)/2
+ const layer=layers[i],initial=layer.front
+ let front=initial,gesture=null
+ $('#orderTitle').textContent=(i+1)+'컷 · 레이어 순서'
+ view.width=Math.round(width);view.height=800
+ for(const who of ['me','friend']){
+ const flat=makeCanvas(),c=flat.getContext('2d',{willReadFrequently:true})
+ drawLayer(c,i,who);sources[who]=c
+ const tile=$('#layer-'+who+' canvas')
+ tile.getContext('2d').drawImage(flat,0,0,tile.width,tile.height)
+ }
+ function redraw(){
+ const before=originals[i],rendered=makeCanvas()
+ originals[i]=composite(i,front)
+ try{paint(rendered,i)}finally{originals[i]=before}
+ view.getContext('2d').drawImage(rendered,-offset,0)
+ for(const who of ['me','friend']){
+ const b=$('#layer-'+who)
+ b.setAttribute('aria-pressed',String(front===who))
+ b.querySelector('span').textContent=names[who]+' · '+(who===front?'앞':'뒤')
+ }
+ }
+ function hit(e){
+ const r=view.getBoundingClientRect(),x=Math.floor(offset+(e.clientX-r.left)*width/r.width),y=Math.floor((e.clientY-r.top)*800/r.height)
+ return [front,front==='me'?'friend':'me'].find(w=>sources[w].getImageData(x,y,1,1).data[3]>45)
+ }
+ function finish(cancel=false){
+ const g=gesture
+ if(!g)return
+ clearTimeout(g.timer);gesture=null
+ if(cancel&&front!==g.before){front=g.before;redraw()}
+ dialog.removeAttribute('data-held')
+ if(g.held)hint.textContent=names[front]+' 레이어가 앞에 있어요.'
+ }
+ function move(y){
+ const g=gesture
+ if(!g?.held)return
+ const dy=y-g.y
+ const next=Math.abs(dy)<24?g.before:dy<0?g.who:g.who==='me'?'friend':'me'
+ if(next!==front){front=next;redraw()}
+ hint.textContent=names[g.who]+(Math.abs(dy)<24?' 선택됨 · 위로 밀면 앞, 아래로 밀면 뒤':dy<0?' ↑ 앞으로':' ↓ 뒤로')
+ }
+ for(const el of [view,$('#layer-me'),$('#layer-friend')]){
+ el.oncontextmenu=e=>e.preventDefault()
+ el.onpointerdown=e=>{
+ if(gesture||e.button!==0||!e.isPrimary)return
+ const who=el===view?hit(e):el.dataset.who
+ if(!who){hint.textContent='인물이나 아래 레이어를 꾹 눌러 주세요.';return}
+ el.setPointerCapture(e.pointerId)
+ const g=gesture={id:e.pointerId,before:front,who,y:e.clientY,last:e.clientY}
+ g.timer=setTimeout(()=>{
+ g.held=true;dialog.dataset.held=who
+ move(g.last)
+ },320)
+ }
+ el.onpointermove=e=>{
+ if(gesture?.id!==e.pointerId)return
+ gesture.last=e.clientY;move(e.clientY)
+ }
+ el.onpointerup=e=>{if(gesture?.id===e.pointerId){move(e.clientY);finish()}}
+ el.onpointercancel=el.onlostpointercapture=e=>{if(gesture?.id===e.pointerId)finish(true)}
+ if(el!==view)el.onclick=e=>{
+ if(e.detail===0){front=el.dataset.who;redraw();hint.textContent=names[front]+' 레이어가 앞에 있어요.'}
+ }
+ }
+ $('#layerCancel').onclick=()=>dialog.close()
+ $('#layerApply').onclick=()=>{
+ finish()
+ if(front!==initial&&layers[i]===layer){
+ layer.front=front;originals[i]=composite(i,front)
+ latest='';retouch.invalidate();preview()
+ }
+ dialog.close()
+ }
+ dialog.onclose=()=>{
+ finish(true)
+ for(const el of [view,$('#layer-me'),$('#layer-friend')]){
+ el.onpointerdown=el.onpointermove=el.onpointerup=el.onpointercancel=el.onlostpointercapture=el.onclick=null
+ }
+ $('#layerApply').onclick=null;dialog.onclose=null
+ }
+ hint.textContent='인물을 꾹 누르고 위로 밀면 앞, 아래로 밀면 뒤로 가요.'
+ redraw();dialog.showModal()
+}
+
 function paint(canvas,i,transparent=false){
  const l=layers[i],c=canvas.getContext('2d',{willReadFrequently:true})
  c.save()
@@ -740,6 +864,9 @@ const retouch=(()=>{
  latest=''
  on[i]=!on[i]
  buttons[i].setAttribute('aria-checked',String(on[i]))
+ ensureFaces()
+ }
+ function ensureFaces(){
  if(!cache){
  const job=cache={faces:[],ready:false},images=originals
  queue=queue.then(async()=>{
@@ -846,7 +973,7 @@ const retouch=(()=>{
  }
  c.putImageData(frame,left,top)
  }
- return {reset,apply(c,i){
+ return {reset,invalidate(){cache=null;if(on.some(Boolean))ensureFaces()},apply(c,i){
  if(cache?.ready&&on.some(Boolean))for(const face of cache.faces[i])applyFace(c,face)
  }}
 })()
