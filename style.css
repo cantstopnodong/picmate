@@ -7,7 +7,7 @@ button:disabled{opacity:.38;cursor:default}
 button:active:enabled{opacity:.6}
 svg{width:21px;height:21px;flex:none}
 header,nav,.controls,.controls>div{display:flex;align-items:center}
-header{justify-content:center;height:84px;padding:0 5%;border-bottom:1px solid var(--line)}
+header{flex-direction:column;justify-content:center;height:84px;padding:0 5%;border-bottom:1px solid var(--line)}
 .brand{font:italic 39px Georgia,"Times New Roman",serif;letter-spacing:-2.4px}
 nav{gap:12px}
 .dark{background:var(--ink);color:white;padding:0 22px}
@@ -198,3 +198,8 @@ body:not(.complete):is([data-layout="1"],[data-layout="2"]) main{max-width:600px
 .joining:not(.live) #import{top:calc(70% + 27px)}
 .joining.uploaded #cam,.joining.uploaded #import{top:auto}
 @media(max-width:480px){.joining:not(.live,.uploaded) #cam{top:62%}.joining:not(.live,.uploaded) #import{top:calc(62% + 22px)}}
+
+.instagram{display:inline-flex;align-items:center;gap:5px;color:#65635f;font:12px/1.2 Arial,sans-serif;letter-spacing:.01em;text-decoration:none;padding:5px 8px;margin-top:-2px}
+.instagram svg{width:14px;height:14px}
+.instagram:is(:hover,:focus-visible){color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+@media(orientation:landscape) and (max-height:560px){.instagram{padding-block:3px}.brand{line-height:1}}
