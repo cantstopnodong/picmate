@@ -79,7 +79,6 @@ article input,select{padding:12px;border:1px solid var(--line);border-radius:9px
  #shoot:before{width:44px;height:44px}
 }
 .complete #cam{position:static;transform:none;background:none;box-shadow:none;color:var(--ink);padding:0 10px;font-size:14px}
-@media(max-width:510px){.complete #cam{font-size:0;gap:0}.complete #cam:after{content:'카메라 켜기';font-size:13px;margin-top:6px}.complete.live #cam:after{content:'카메라 끄기'}}
 @media(orientation:portrait) and (max-width:600px){main{margin-top:clamp(24px,calc((100svh - 68px - 63vw - 130px)*.35),21svh)}}
 
 
@@ -103,19 +102,9 @@ article input,select{padding:12px;border:1px solid var(--line);border-radius:9px
 .complete .screen{width:100%}
 .complete .controls{grid-column:1/-1;margin:0}
 #results:not([hidden]){grid-template-rows:repeat(2,minmax(0,1fr))}
-#results canvas{cursor:pointer;height:100%;min-width:0;min-height:0;touch-action:auto}
-#results canvas.picked{outline:3px solid white;outline-offset:-6px}
-#editor .editTitle,#targets,.options{display:flex;align-items:center;gap:6px}
-.editTitle{justify-content:space-between;font-size:20px}
+#results canvas{cursor:default;height:100%;min-width:0;min-height:0;touch-action:auto}
 #editor button{padding:0 10px;font-size:14px;min-height:39px}
-#targets,.options{margin:12px 0}
-#targets button,.options button{flex:1;border:1px solid var(--line)}
 #editor [aria-pressed=true]{background:#292824;color:white}
-#editor label{display:grid;align-items:center;grid-template-columns:72px 1fr 42px;min-height:40px;gap:6px;font-size:14px}
-#editor input{min-width:0;width:100%;accent-color:var(--ink)}
-#editor output{text-align:right;font-variant-numeric:tabular-nums}
-#editor summary{font-size:15px;cursor:pointer;padding:12px 0}
-#editor select{font-size:14px}
 .controls>div:first-child{justify-content:flex-start}
 .complete #reset{width:auto;padding:0 14px}
 @media(max-width:800px){
@@ -123,8 +112,6 @@ article input,select{padding:12px;border:1px solid var(--line);border-radius:9px
  .complete .controls{width:100%;display:grid;grid-template-columns:1fr auto 1fr;order:1;position:sticky;bottom:0;background:var(--base);padding:8px 0}
  #editor{width:100%}
  .complete .screen{max-width:540px;margin:auto}
- #targets,.options{margin:6px 0}
- #editor label{min-height:36px}
  .complete #reset{padding:0 6px}
 }
 
@@ -159,7 +146,6 @@ body:not(.complete):is([data-layout="1"],[data-layout="2"]) main{max-width:600px
 .complete .screen>:not(#results){display:none}
 .complete #results:not([hidden]){display:flex;position:static;justify-content:center}
 .complete #results canvas{height:auto;width:auto;max-height:63svh;max-width:100%;box-shadow:0 4px 20px #28201626}
-#targets button{min-width:0;padding:0 3px!important}
 #changeFrame{text-decoration:underline;text-underline-offset:4px}
 @media(max-width:720px){
  #choices{gap:7px;margin:0 auto 14px}
@@ -214,3 +200,18 @@ body:not(.complete) .controls>div:last-child{justify-content:flex-start}
  body:not(.complete) .screen{max-width:calc((100svh - 132px)*1.5)}
  body:not(.complete):is([data-layout="1"],[data-layout="2"]) .screen{max-width:calc((100svh - 132px)*.74)}
 }
+
+.complete #cam{display:none}
+.complete #editor{align-self:center}
+.categories{display:flex;border-bottom:1px solid var(--line);margin-bottom:16px}
+#editor .categories button{flex:1;border-radius:0;font-size:16px;color:#78756f;background:none;border-bottom:2px solid transparent}
+#editor .categories button[aria-pressed=true]{color:var(--ink);border-color:var(--ink);font-weight:600;background:none}
+#tone,#papers{min-height:100px;margin-bottom:8px}
+#tone{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#editor #tone button{border:1px solid var(--line);padding:0 4px}
+#papers{display:flex;align-items:center;justify-content:space-evenly}
+#editor #papers button{width:44px;height:44px;background:none;padding:0}
+#papers button:before{content:'';width:27px;height:27px;background:var(--paper);border-radius:50%;border:1px solid #0002}
+#papers [aria-pressed=true]:before{outline:1.5px solid var(--ink);outline-offset:3px}
+#editor #changeFrame{display:flex;margin:auto;color:#625e57}
+@media(max-width:800px){.categories{margin-bottom:10px}#tone,#papers{min-height:86px;margin-bottom:2px}}

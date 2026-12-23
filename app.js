@@ -63,7 +63,6 @@ function printFrame(index,color,scale,photosReady=false){
  c.fillStyle=grad;c.fillRect(x,y,w,h)
  type('0'+(i+1),x+w/2,y+h/2,Math.round(w*.15),'Georgia','#fffdf9')
  }
- if(photosReady&&scale!==1&&editTarget===i){c.strokeStyle='white';c.lineWidth=14;c.strokeRect(x+10,y+10,w-20,h-20)}
  }
  if(index===0){
  type('너랑  ♡  나랑',670,3590,105,'sans-serif',color===0?ink:'white')
@@ -126,9 +125,7 @@ function refresh(){
  if(!complete){grid.replaceChildren();$('#shoot').disabled=false}
  else if(!document.body.classList.contains('complete'))openEditor()
  document.body.classList.toggle('complete',complete)
- const cam=$('#cam')
- if(complete)$('.controls>div').append(cam)
- else if(cam.parentElement!==$('.screen'))$('.screen').append(cam)
+ if(complete&&stream)cameraOff()
  document.body.classList.toggle('running',running)
  $('#counter').textContent='0'+Math.min(total,shots.length+1)+' / 0'+total
  $('#save').disabled=shots.length!==total
@@ -227,10 +224,9 @@ async function start(){
  else if(back){cover(c,back);back.close()}
  else drawStudio(c)
  if(snap&&(invitation||!photos.length)&&maskReady){
- const base=makeCanvas(),mask=makeCanvas(960,640)
- base.getContext('2d').drawImage(out,0,0)
+ const mask=makeCanvas(960,640)
  mask.getContext('2d').drawImage(cut,0,0)
- layers[shots.length]={raw:snap,base,mask,flip:isFlipped(),paired:!!back||!!invitation}
+ layers[shots.length]={mask,flip:isFlipped(),paired:!!back||!!invitation}
  }
  if(snap){
  if((photos.length&&!invitation)||mode==='원본 영상'){
@@ -347,7 +343,7 @@ function chroma(input=video,context=cc,method=mode){
 let guest=false,conn,peer,room='',remote=null,transport,session=0,connecting=false,lastFrame=0,pending=false
 function statusUI(){
  readyUI()
- label('#cam',stream?'카메라 끄기':'카메라 켜기')
+ $('#cam').hidden=!!stream
  document.body.classList.toggle('live',!!stream)
  document.body.classList.toggle('paired',!!conn)
  document.body.classList.toggle('uploaded',!!photos.length)
@@ -609,96 +605,76 @@ window.addEventListener('pagehide',()=>{leave();cameraOff()})
 
 
 const layers=[]
-let originals=[],editFrame,editTarget=-1
-const defaults=()=>({light:0,contrast:0,sat:0,warm:0,mono:false,flip:false,x:placement.x,y:0,zoom:100,key:'auto'})
-let edits=[]
-const sliders={light:'밝기',contrast:'대비',sat:'채도',warm:'온도',x:'좌우 위치',y:'상하 위치',zoom:'인물 크기'}
-function editorSetup(){
- const editor=$('#editor')
- for(const [name,title] of Object.entries(sliders)){
- const [min,max]=({x:[-550,550],y:[-350,350],zoom:[50,200]})[name]||[-60,60]
- const row=document.createElement('label')
- row.innerHTML=title+'<input id="'+name+'" type="range" min="'+min+'" max="'+max+'"><output></output>'
- editor.querySelector(['x','y','zoom'].includes(name)?'#position':'#tone').append(row)
- row.querySelector('input').oninput=e=>updateEdit(name,+e.target.value)
- }
- for(let i=-1;i<6;i++){
- const b=document.createElement('button');b.textContent=i<0?'전체':(i+1)+'컷'
- b.onclick=()=>{editTarget=i;syncEditor();preview()}
- $('#targets').append(b)
- }
- for(const key of ['mono','flip'])$('#'+key).onclick=()=>updateEdit(key,!edits[Math.max(editTarget,0)][key])
- $('#key').onchange=e=>updateEdit('key',e.target.value)
- $('#restore').onclick=()=>{latest='';edits=edits.map((v,i)=>editTarget<0||editTarget===i?defaults():v);syncEditor();preview()}
-}
-function updateEdit(key,value){
- latest=''
- edits.forEach((e,i)=>{if(editTarget<0||editTarget===i)e[key]=value})
- syncEditor();cancelAnimationFrame(editFrame);editFrame=requestAnimationFrame(preview)
+let originals=[],filterIndex=0
+const filters=[
+ {name:'원본'},
+ {name:'밝게',gain:1.08,lift:14},
+ {name:'흑백(밝은 버전)',gain:1.06,lift:22,mono:true},
+ {name:'흑백(어두운 버전)',gain:.87,lift:-9,mono:true}
+]
+function category(frame){
+ $('#toneTab').setAttribute('aria-pressed',String(!frame))
+ $('#paperTab').setAttribute('aria-pressed',String(frame))
+ $('#tone').hidden=frame
+ $('#papers').hidden=!frame
 }
 function syncEditor(){
- const e=edits[Math.max(editTarget,0)]
- for(const k of Object.keys(sliders)){
- const input=$('#'+k);input.value=e[k];input.nextElementSibling.value=e[k]+(k==='zoom'?'%':'')
+ for(const [id,value] of [['#tone',filterIndex],['#papers',tint]]){
+ for(const button of $(id).children)button.setAttribute('aria-pressed',String(+button.dataset.value===value))
  }
- for(const k of ['mono','flip'])$('#'+k).setAttribute('aria-pressed',String(e[k]))
- $('#key').value=e.key
- $('#compose').hidden=!(editTarget<0?layers.some(l=>l?.mask):layers[editTarget]?.mask)
- Array.from($('#targets').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===editTarget+1)))
- Array.from($('#results').children).forEach((el,i)=>el.classList.toggle('picked',editTarget===i))
+}
+function editorSetup(){
+ $('#toneTab').onclick=()=>category(false)
+ $('#paperTab').onclick=()=>category(true)
+ function option(id,i,name,color){
+ const b=document.createElement('button')
+ b.dataset.value=i
+ if(color){b.style.setProperty('--paper',color);b.setAttribute('aria-label',name)}
+ else b.textContent=name
+ b.onclick=()=>{
+ if(color)tint=i
+ else filterIndex=i
+ latest='';syncEditor();preview()
+ }
+ $(id).append(b)
+ }
+ filters.forEach((f,i)=>option('#tone',i,f.name))
+ for(const i of [0,5,4,1,2,3])option('#papers',i,colorNames[i],paperColors[i])
 }
 async function openEditor(){
  const group=shots
- editTarget=-1;edits=shots.map(defaults);originals=[]
+ filterIndex=0;category(false);originals=[]
  $('#shoot').disabled=true
  const images=await Promise.all(group.map(async src=>{const im=new Image();im.src=src;await im.decode();return im}))
  if(group!==shots)return
  originals=images
  $('#later').hidden=!!invitation||!!conn||guest||layers.some(l=>l?.paired)
- Array.from($('#targets').children).forEach((b,i)=>b.hidden=i>total)
  syncEditor();preview();$('#shoot').disabled=false
 }
 function preview(){
  if(originals.length!==total||shots.length!==total)return
  const sheet=printFrame(format,tint,.48,true)
- sheet.onclick=e=>{
- const f=formats[format],r=sheet.getBoundingClientRect(),x=(e.clientX-r.left)*f.w/r.width,y=(e.clientY-r.top)*f.h/r.height
- for(let i=0;i<total;i++){
- const [u,v,w,h]=rect(f,i)
- if(x>=u&&x<u+w&&y>=v&&y<v+h){editTarget=i;syncEditor();preview();break}
- }
- }
  $('#results').replaceChildren(sheet)
 }
 function paint(canvas,i,transparent=false){
- const e=edits[i],l=layers[i],c=canvas.getContext('2d',{willReadFrequently:true})
- c.save();c.scale(canvas.width/1200,canvas.height/800)
- if(e.flip){c.translate(1200,0);c.scale(-1,1)}
- if(l?.mask&&(transparent||e.key!=='auto'||e.x!==placement.x||e.y!==0||e.zoom!==100)){
- if(!transparent)c.drawImage(l.base,0,0)
- if(e.key==='raw'){
- if(l.paired){c.beginPath();c.rect(e.x>0?600:0,0,600,800);c.clip();c.translate(e.x>0?splitOffset():-splitOffset(),0)}
- cover(c,l.raw,l.flip,1200,800)
- }else{
- let mask=l.mask
- if(e.key!=='auto'){
- mask=makeCanvas(960,640)
- const method=e.key==='green'?'초록색 크로마키':'파란색 크로마키'
- chroma(l.raw,mask.getContext('2d'),method)
- }
- c.translate(600+e.x,400+e.y);c.scale(e.zoom/100,e.zoom/100);c.translate(-600,-400)
- cover(c,mask,l.flip,1200,800)
- }
+ const l=layers[i],c=canvas.getContext('2d',{willReadFrequently:true})
+ c.save()
+ c.scale(canvas.width/1200,canvas.height/800)
+ if(transparent&&l?.mask){
+ c.translate(placement.x,0)
+ cover(c,l.mask,l.flip,1200,800)
  }else c.drawImage(originals[i],0,0,1200,800)
  c.restore()
- if(!(e.light||e.contrast||e.sat||e.warm||e.mono))return
+ if(!filterIndex)return
+ const {gain,lift,mono}=filters[filterIndex]
  const frame=c.getImageData(0,0,canvas.width,canvas.height),p=frame.data
- const contrast=1+e.contrast/100,saturation=e.mono?0:1+e.sat/100,offset=128*(1-contrast)+e.light*1.6,warmth=e.mono?0:e.warm*.65
  for(let j=0;j<p.length;j+=4){
- const gray=.299*p[j]+.587*p[j+1]+.114*p[j+2],base=gray*(1-saturation)*contrast+offset
- p[j]=base+p[j]*saturation*contrast+warmth
- p[j+1]=base+p[j+1]*saturation*contrast
- p[j+2]=base+p[j+2]*saturation*contrast-warmth
+ if(mono){
+ const gray=.299*p[j]+.587*p[j+1]+.114*p[j+2]
+ p[j]=p[j+1]=p[j+2]=gray*gain+lift
+ }else{
+ for(let channel=j;channel<j+3;channel++)p[channel]=p[channel]*gain+lift
+ }
  }
  c.putImageData(frame,0,0)
 }
@@ -715,7 +691,7 @@ function drawPartner(c){
 }
 function shareFrame(i,width){
  const canvas=makeCanvas(width,width*2/3),c=canvas.getContext('2d')
- const split=!layers[i]?.mask||edits[i].key==='raw'
+ const split=!layers[i]?.mask
  if(split){
  const tmp=makeCanvas(width,width*2/3)
  paint(tmp,i)
@@ -741,7 +717,7 @@ function showLink(link){
 }
 $('#later').onclick=()=>{
  if(latest)return showLink(latest)
- modal('나중에 같이 찍기','<p>지금 보정한 사진을 암호화해 임시 저장합니다. 링크를 가진 사람은 24시간 동안 사진을 보고 저장할 수 있어요.</p><p>인물은 배경을 지워 겹치고, 불러온 사진과 원본 배경은 왼쪽에 배치해요. 친구가 찍은 결과는 친구 기기에만 남아요.</p><button class="dark" id="makeLink">사진 공유 링크 만들기</button><p id="progress"></p>')
+ modal('공유하고 같이 찍기','<p>지금 보정한 사진을 암호화해 임시 저장합니다. 링크를 가진 사람은 24시간 동안 사진을 보고 저장할 수 있어요.</p><p>카메라로 찍은 인물은 배경을 지워 겹치고, 불러온 사진은 왼쪽에 배치해요. 친구가 찍은 결과는 친구 기기에만 남아요.</p><button class="dark" id="makeLink">사진 공유 링크 만들기</button><p id="progress"></p>')
  $('#makeLink').onclick=async e=>{
  const b=e.currentTarget,msg=$('#progress')
  b.disabled=true;msg.textContent='사진을 준비하고 있어요…'
@@ -759,7 +735,7 @@ $('#later').onclick=()=>{
  if(!res.ok||!/^\d{13}-[a-f0-9-]{36}$/.test(id))throw Error()
  latest=published+'#join='+id+'.'+encodeKey(secret)
  if(msg.isConnected&&dlg.open)showLink(latest)
- else toast('링크가 준비됐어요. 나중에 같이 찍기를 다시 눌러 주세요.')
+ else toast('링크가 준비됐어요. 공유하고 같이 찍기를 다시 눌러 주세요.')
  }catch{msg.textContent='링크를 만들지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.';b.disabled=false}
  }
 }

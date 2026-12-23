@@ -2,7 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:,"><title>Picmate · 우리 둘의 포토부스</title>
-<link rel="stylesheet" href="style.css?v=center4">
+<link rel="stylesheet" href="style.css?v=finish5">
 <header><div class="brand">Picmate</div>
 <a class="instagram" href="https://www.instagram.com/icantstopnodong/" target="_blank" rel="noopener noreferrer" aria-label="인스타그램 @icantstopnodong (새 탭)">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="18" cy="6.3" r="1.25" fill="currentColor" stroke="none"/></svg>@icantstopnodong</a>
@@ -23,13 +23,14 @@
 <input id="files" type="file" accept="image/*" multiple hidden>
 <div id="results" hidden></div></div>
 <section id="editor">
-<div class="editTitle"><strong>사진 보정</strong><button id="restore">원래대로</button></div>
-<div id="targets"></div>
-<div id="tone"></div>
-<div class="options"><button id="mono">흑백</button><button id="flip">좌우 반전</button></div>
-<details id="compose"><summary>배경과 인물 위치</summary>
-<select id="key" aria-label="배경 제거 방식"><option value="auto">인물 자동 인식</option><option value="raw">원본 배경</option><option value="green">초록색 크로마키</option><option value="blue">파란색 크로마키</option></select>
-<div id="position"></div></details><button class="dark" hidden id="later">나중에 같이 찍기</button><button id="changeFrame">다른 프레임 선택</button>
+<div class="categories">
+<button id="toneTab" aria-controls="tone" aria-pressed="true">보정</button>
+<button id="paperTab" aria-controls="papers" aria-pressed="false">프레임</button>
+</div>
+<div id="tone" role="group" aria-label="전체 사진 보정"></div>
+<div id="papers" role="group" aria-label="프레임 색상" hidden></div>
+<button class="dark" hidden id="later">공유하고 같이 찍기</button>
+<button id="changeFrame">다른 프레임 선택</button>
 </section>
 <div class="controls">
 <div><button id="back" data-i="back" aria-label="프레임 선택으로 돌아가기"></button><button id="timer" data-i="time" aria-label="타이머 3초">3s</button></div>
@@ -40,7 +41,7 @@
 <dialog><button id="close" aria-label="닫기">×</button><h2></h2><article></article></dialog>
 <div id="toast" role="status"></div>
 <video muted playsinline autoplay hidden></video>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/selfie_segmentation.js"></script><script src="art.js"></script><script src="app.js?v=pic3"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/selfie_segmentation.js"></script><script src="art.js"></script><script src="app.js?v=finish5"></script>
 </html>
 
 
